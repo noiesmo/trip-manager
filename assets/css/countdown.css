@@ -1,0 +1,75 @@
+/* Adventure countdown grid */
+
+.aussie-countdown-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+    max-width: 1200px;
+    margin: 35px auto;
+    padding: 10px;
+}
+
+.aussie-countdown-card {
+    background: #172b3a;
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 28px 20px;
+    text-align: center;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+
+.aussie-countdown-card h3 {
+    color: #ffffff;
+    font-size: 1.4rem;
+    margin: 0 0 24px;
+}
+
+.aussie-countdown-values {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.aussie-countdown-values > span:not(.aussie-countdown-unit) {
+    font-size: clamp(1.5rem, 4vw, 2.2rem);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.aussie-countdown-unit {
+    font-size: 0.75rem;
+    color: #c6d4df;
+    text-transform: uppercase;
+}
+
+.aussie-countdown-status {
+    color: #dce7ef;
+    margin: 22px 0 18px;
+    font-size: 0.95rem;
+}
+
+.aussie-countdown-link {
+    display: inline-block;
+    background: #ffffff;
+    color: #172b3a;
+    padding: 10px 20px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.aussie-countdown-link:hover {
+    background: #dce7ef;
+    color: #172b3a;
+}
+
+@media (max-width: 480px) {
+    .aussie-countdown-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .aussie-countdown-card {
+        padding: 22px 14px;
+    }
+}

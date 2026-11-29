@@ -1,0 +1,20 @@
+# Editor temporary files
+*.swp
+*.swo
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Git
+.git/
+/data/*.csv
+
+# Development backups and temporary scripts
+*.backup-*
+*.bak
+*.before-*
+*.swp
+*.swo
+update-*.sh

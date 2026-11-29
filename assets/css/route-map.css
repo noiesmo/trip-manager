@@ -1,0 +1,100 @@
+/* Custom Route Map styling */
+
+/* Individual POI and delay markers */
+.aussie-lap-poi-icon {
+    background: transparent;
+    border: none;
+}
+
+.aussie-lap-delay-icon {
+    background: transparent;
+    border: none;
+}
+
+.aussie-lap-delay-dot {
+    display: block;
+    width: 18px;
+    height: 18px;
+    margin: 2px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: #dc2626;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.7);
+}
+
+.aussie-lap-poi-dot {
+    display: block;
+    width: 16px;
+    height: 16px;
+    margin: 3px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: #f28c28;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.6);
+}
+
+/* Numbered marker clusters */
+.marker-cluster-small,
+.marker-cluster-medium,
+.marker-cluster-large {
+    background-color: rgba(242,140,40,0.25);
+}
+
+.marker-cluster-small div,
+.marker-cluster-medium div,
+.marker-cluster-large div {
+    background-color: #f28c28;
+    color: #ffffff;
+    font-weight: bold;
+}
+
+/* Map layout */
+.aussie-lap-route-map {
+    width: 100%;
+    height: 560px;
+    min-height: 360px;
+    border: 1px solid #cccccc;
+    border-radius: 8px;
+    z-index: 1;
+}
+
+.aussie-lap-map-note {
+    font-size: 0.9em;
+    margin-top: 10px;
+}
+
+.aussie-lap-map-popup {
+    min-width: 180px;
+}
+
+.aussie-lap-map-popup-day {
+    padding: 7px 0;
+}
+
+/* Delay information inside map popups */
+.aussie-lap-map-delay {
+    background: #fff0f0;
+    color: #991b1b;
+    border-left: 4px solid #dc2626;
+    padding: 9px 11px;
+    margin: 8px 0;
+    border-radius: 4px;
+    font-size: 0.9em;
+}
+
+.aussie-lap-map-delay strong {
+    display: block;
+    color: #b91c1c;
+    margin-bottom: 5px;
+}
+
+.aussie-lap-map-popup-day + .aussie-lap-map-popup-day {
+    border-top: 1px solid #cccccc;
+}
+
+/* Responsive map height */
+@media (max-width: 600px) {
+    .aussie-lap-route-map {
+        height: 420px;
+    }
+}

@@ -1,0 +1,62 @@
+/* Trip Manager - Theme-compatible appearance */
+
+/*
+ * Structural colour variables.
+ * These preserve the styling required by core.css.
+ */
+
+:root {
+    --lap-card-border: #ddd;
+    --lap-delay-border: #e6b566;
+    --lap-delay-accent: #d98b19;
+    --lap-change-accent: #e0a800;
+    --lap-delay-notice-border: #e89a42;
+    --lap-delay-notice-accent: #e87516;
+    --lap-place-divider: #e5e5e5;
+}
+
+/*
+ * Allow the active WordPress theme to control:
+ * - Text colours
+ * - Heading colours
+ * - Background colours
+ * - Links
+ * - General typography
+ */
+
+/* Day cards */
+.lap-day,
+.lap-places-day {
+    background: transparent;
+}
+
+/* Day headers */
+.lap-day-header,
+.lap-places-header {
+    background: transparent;
+}
+
+/* Places link */
+.lap-places-link {
+    background: transparent;
+}
+
+/* Trip delay cards */
+.lap-trip-delay {
+    background: transparent;
+}
+
+/* Trip delay headings */
+.lap-trip-delay-header {
+    background: transparent;
+}
+
+/* Itinerary change notification */
+.lap-itinerary-change-note {
+    background: transparent;
+}
+
+/* Individual itinerary delay notice */
+.lap-delay-notice {
+    background: transparent;
+}

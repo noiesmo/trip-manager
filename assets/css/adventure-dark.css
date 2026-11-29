@@ -1,0 +1,154 @@
+/* Around Australia - Adventure Dark theme */
+
+/* Theme colour variables */
+:root {
+    --lap-card-border: #ddd;
+    --lap-delay-border: #e6b566;
+    --lap-delay-accent: #d98b19;
+    --lap-change-accent: #e0a800;
+    --lap-delay-notice-border: #e89a42;
+    --lap-delay-notice-accent: #e87516;
+    --lap-place-divider: #e5e5e5;
+}
+
+/* Day cards */
+.lap-day,
+.lap-places-day {
+    background: #fff;
+}
+
+/* Day headers */
+.lap-day-header,
+.lap-places-header {
+    background: #263746;
+    color: #fff;
+}
+
+.lap-day-header h3,
+.lap-places-header h3 {
+    color: #fff;
+}
+
+.lap-day-header span {
+    opacity: .9;
+}
+
+/* Itinerary content */
+.lap-day a {
+    color: #176b9b;
+    text-decoration: underline;
+}
+
+.lap-day-body {
+    color: #333;
+}
+
+.lap-rest-badge {
+    background: #e6f2e8;
+    color: #24613a;
+}
+
+.lap-day a.lap-google-route {
+    background: #176b9b;
+    color: #fff;
+}
+
+.lap-day a.lap-google-route:hover {
+    background: #263746;
+    color: #fff;
+}
+
+/* Places link */
+.lap-places-link {
+    background: transparent;
+}
+
+.lap-places-link p {
+    color: #e5eaf0;
+}
+
+.lap-places-link a {
+    background: #176b9b;
+    color: #fff;
+}
+
+.lap-places-link a:hover {
+    background: #2196c9;
+    color: #fff;
+}
+
+/* Trip delay cards */
+.lap-trip-delay {
+    background: #fffaf0;
+}
+
+.lap-trip-delay-header {
+    background: #fff0d5;
+    color: #633d08;
+}
+
+.lap-trip-delay-header h3 {
+    color: #633d08;
+}
+
+.lap-trip-delay-label {
+    color: #8a4b08;
+}
+
+.lap-trip-delay-body {
+    color: #333;
+}
+
+/* Itinerary change notification */
+.lap-itinerary-change-note {
+    background: #fff3cd;
+    color: #664d03;
+}
+
+.lap-itinerary-change-note strong {
+    color: #795600;
+}
+
+/* Individual itinerary delay notice */
+.lap-delay-notice {
+    background: #fff0df;
+    color: #713b08;
+}
+
+.lap-delay-notice strong {
+    color: #a84900;
+}
+
+/* Places to See */
+.lap-continued-stay {
+    background: #e8edf0;
+    color: #263746;
+}
+
+.lap-place h4 {
+    color: #263746;
+}
+
+.lap-place p {
+    color: #333;
+}
+
+.lap-place a {
+    color: #176b9b;
+    text-decoration: underline;
+}
+
+.lap-priority-high {
+    background: #f8e4df;
+    color: #963b27;
+}
+
+.lap-priority-medium {
+    background: #fff1d5;
+    color: #805b12;
+}
+
+.lap-priority-low {
+    background: #e8edf0;
+    color: #465762;
+}

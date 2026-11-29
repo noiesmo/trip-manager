@@ -1,0 +1,190 @@
+/* Public-facing Trip Updates */
+
+/* Trip updates container */
+.lap-trip-updates {
+    max-width: 1050px;
+    margin: 25px auto;
+}
+
+/* Trip progress */
+.lap-trip-progress {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    margin-bottom: 25px;
+    padding: 18px 20px;
+    box-shadow: 0 2px 5px rgba(0,0,0,.06);
+}
+
+.lap-trip-progress h2 {
+    margin-top: 0;
+    color: #263746;
+    text-align: center;
+}
+
+.lap-trip-progress-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+.lap-trip-progress-grid > div {
+    flex: 1 1 200px;
+    max-width: 260px;
+}
+
+.lap-trip-progress-grid > div {
+    background: #f4f6f8;
+    border-radius: 7px;
+    padding: 14px;
+}
+
+.lap-trip-progress-grid strong {
+    display: block;
+    font-size: .9rem;
+    margin-bottom: 8px;
+    color: #263746;
+}
+
+.lap-trip-progress-grid span {
+    display: block;
+    font-size: 1.1rem;
+}
+
+/* Daily update cards */
+.lap-trip-update {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    overflow: hidden;
+    box-shadow: 0 2px 5px rgba(0,0,0,.06);
+}
+
+.lap-trip-update .lap-day-header {
+    background: #263746;
+    color: #fff;
+    padding: 15px 20px;
+}
+
+.lap-trip-update .lap-day-header h3 {
+    color: #fff;
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.lap-trip-update .lap-day-header span {
+    display: block;
+    margin-top: 5px;
+    opacity: .9;
+    font-size: .95rem;
+}
+
+.lap-trip-update .lap-day-body {
+    padding: 18px 20px;
+    color: #333;
+}
+
+.lap-trip-update .lap-day-body p {
+    margin: 8px 0;
+}
+
+.lap-trip-update .lap-day-label {
+    font-weight: 600;
+}
+
+.lap-trip-update h4 {
+    color: #333;
+    font-size: inherit;
+    font-weight: 600;
+    margin: 22px 0 8px;
+}
+
+/* Consistent typography throughout Trip Update cards */
+.lap-trip-update .lap-day-body {
+    font-size: 16px;
+}
+
+.lap-trip-update .lap-day-body h4,
+.lap-trip-update .lap-day-body h5,
+.lap-trip-update .lap-day-body h6,
+.lap-trip-update .lap-day-body .lap-review-stars,
+.lap-trip-update .lap-day-body p,
+.lap-trip-update .lap-day-body div {
+    font-size: inherit;
+}
+
+.lap-trip-update .lap-day-body h4,
+.lap-trip-update .lap-day-body h6 {
+    font-weight: 600;
+}
+
+.lap-trip-update .lap-day-body h5,
+.lap-trip-update .lap-day-body .lap-review-stars {
+    font-weight: 400;
+}
+
+.lap-trip-update .lap-review-meal-public h6 {
+    font-weight: 400;
+}
+
+/* Meal name and rating on the same line */
+.lap-review-meal-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.lap-review-meal-name {
+    font-size: inherit;
+    font-weight: 400;
+}
+
+.lap-review-meal-heading .lap-review-stars {
+    font-size: inherit;
+    font-weight: 400;
+}
+
+.lap-review-meal-feedback {
+    margin-left: 15px;
+}
+
+.lap-review-meal-feedback p {
+    margin: 4px 0 8px;
+}
+
+.lap-review-meal-photo {
+    margin: 8px 0 12px 15px;
+}
+
+/* Separate individual venue reviews */
+.lap-update-venue-review {
+    padding: 14px 0;
+    border-bottom: 1px solid #d5d5d5;
+}
+
+.lap-update-venue-review:last-child {
+    border-bottom: none;
+}
+
+.lap-trip-update .lap-update-report {
+    line-height: 1.65;
+}
+
+/* Responsive layout */
+@media (max-width: 700px) {
+    .lap-trip-progress-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .lap-trip-progress,
+    .lap-trip-update .lap-day-header,
+    .lap-trip-update .lap-day-body {
+        padding: 13px;
+    }
+}

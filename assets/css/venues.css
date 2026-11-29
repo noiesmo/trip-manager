@@ -1,0 +1,195 @@
+/* Food & Drink Venues */
+
+/* Venue map */
+.lap-venues-map {
+    width: 100%;
+    height: 520px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    margin-bottom: 12px;
+    z-index: 1;
+}
+
+.lap-venues-map-note {
+    font-size: .9rem;
+    margin-bottom: 25px;
+}
+
+.lap-venues-map-icon {
+    background: transparent;
+    border: none;
+}
+
+.lap-venues-map-dot {
+    display: block;
+    width: 18px;
+    height: 18px;
+    background: #e4a11b;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 5px rgba(0,0,0,.7);
+}
+
+/* Blue markers for Places to See */
+.lap-places-map-icon {
+    background: transparent;
+    border: none;
+}
+
+.lap-places-map-dot {
+    display: block;
+    width: 18px;
+    height: 18px;
+    background: #2879b9;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 5px rgba(0,0,0,.7);
+}
+
+.lap-venues-map-popup {
+    min-width: 160px;
+}
+
+.lap-venues-map-popup a {
+    display: inline-block;
+    margin-top: 7px;
+    font-weight: 600;
+}
+
+/* Venue listing */
+.lap-venues {
+    max-width: 1100px;
+    margin: 25px auto;
+}
+
+.lap-venues-intro {
+    margin-bottom: 25px;
+}
+
+.lap-venues-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.lap-venue-card {
+    background: #fff;
+    color: #333;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 3px 9px rgba(0,0,0,.08);
+    scroll-margin-top: 100px;
+}
+
+.lap-venue-card img {
+    display: block;
+    width: 100%;
+    height: 230px;
+    object-fit: cover;
+}
+
+.lap-venue-no-image {
+    height: 180px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f1f1;
+    color: #666;
+    font-size: 1rem;
+}
+
+.lap-venue-content {
+    padding: 18px 20px;
+}
+
+.lap-venue-card h3 {
+    color: #222;
+    font-size: 1.3rem;
+    margin: 0 0 8px;
+}
+
+.lap-venue-type {
+    display: inline-block;
+    background: #a66b18;
+    color: #fff;
+    padding: 4px 9px;
+    border-radius: 4px;
+    font-size: .8rem;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.lap-venue-day {
+    color: #666;
+    font-size: .9rem;
+    margin-bottom: 12px;
+}
+
+.lap-venue-content p {
+    color: #444;
+    margin: 8px 0;
+}
+
+.lap-venue-description {
+    margin: 12px 0;
+    line-height: 1.6;
+}
+
+.lap-venue-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #ddd;
+}
+
+.lap-venue-links a {
+    color: #1769aa;
+    text-decoration: underline;
+    font-weight: 600;
+}
+
+.lap-venue-links a:hover {
+    color: #104875;
+}
+
+.lap-venues-empty {
+    padding: 20px;
+    background: #f5f5f5;
+    color: #333;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+}
+
+/* Responsive layout */
+@media (max-width: 700px) {
+    .lap-venues-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .lap-venues-map {
+        height: 400px;
+    }
+
+    .lap-venue-card img {
+        height: 210px;
+    }
+
+    .lap-venue-content {
+        padding: 15px;
+    }
+}
+
+/* Combined Places & Venues daily layout */
+.lap-places-venues .lap-venues-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+}
+
+.lap-places-venues .lap-venue-card {
+    width: 100%;
+    min-width: 0;
+}

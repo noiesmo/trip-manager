@@ -1,0 +1,148 @@
+/* Public-facing Photos and Videos gallery */
+
+.lap-photo-stop {
+    margin: 0 0 42px;
+}
+
+.lap-photo-navigation {
+    margin: 20px 0 30px;
+    padding: 15px 18px;
+    background: #263746;
+    border-radius: 8px;
+    color: #fff;
+}
+
+.lap-photo-navigation strong {
+    display: block;
+    margin-bottom: 10px;
+}
+
+.lap-photo-navigation div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+}
+
+.lap-photo-navigation a {
+    color: #fff;
+    text-decoration: underline;
+    font-weight: 600;
+}
+
+.lap-photo-navigation a:hover {
+    color: #ddd;
+}
+
+.lap-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.lap-photo-card {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.lap-photo-enlarge {
+    display: block;
+    cursor: zoom-in;
+}
+
+.lap-photo-image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    object-fit: cover;
+}
+
+.lap-photo-video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    height: auto;
+    object-fit: contain;
+    background: #000;
+}
+
+.lap-photo-caption {
+    padding: 12px 4px;
+}
+
+.lap-photo-title {
+    margin: 0 0 10px;
+    text-align: center;
+    font-weight: normal;
+}
+
+.lap-photo-notes {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #888;
+}
+
+.lap-photo-notes .lap-day-label {
+    margin: 0 0 8px;
+    font-size: inherit;
+    font-weight: 600;
+}
+
+.lap-photo-notes > p:not(.lap-day-label) {
+    font-size: 0.833em;
+}
+
+.lap-photo-lightbox {
+    width: min(95vw, 1200px);
+    max-width: 95vw;
+    max-height: 95vh;
+    padding: 18px;
+    border: 0;
+    background: #111;
+    color: #fff;
+}
+
+.lap-photo-lightbox::backdrop {
+    background: rgba(0, 0, 0, .88);
+}
+
+.lap-photo-lightbox img {
+    display: block;
+    max-width: 100%;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    margin: auto;
+}
+
+.lap-photo-close {
+    display: block;
+    margin: 0 0 10px auto;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 32px;
+    cursor: pointer;
+}
+
+.lap-photo-lightbox-title {
+    text-align: center;
+    margin-bottom: 0;
+}
+
+@media (max-width: 900px) {
+    .lap-photo-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .lap-photo-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .lap-photo-image {
+        height: auto;
+        max-height: 360px;
+    }
+}
