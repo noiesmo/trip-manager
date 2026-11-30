@@ -4,6 +4,47 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// Register shared Leaflet assets for all frontend map components.
+add_action('wp_enqueue_scripts', function () {
+
+    wp_register_style(
+        'aussie-lap-leaflet',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet/leaflet.css',
+        array(),
+        '1.9.4'
+    );
+
+    wp_register_style(
+        'aussie-lap-markercluster',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/MarkerCluster.css',
+        array('aussie-lap-leaflet'),
+        '1.5.3'
+    );
+
+    wp_register_style(
+        'aussie-lap-markercluster-default',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/MarkerCluster.Default.css',
+        array('aussie-lap-markercluster'),
+        '1.5.3'
+    );
+
+    wp_register_script(
+        'aussie-lap-leaflet',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet/leaflet.js',
+        array(),
+        '1.9.4',
+        true
+    );
+
+    wp_register_script(
+        'aussie-lap-markercluster',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/leaflet.markercluster.js',
+        array('aussie-lap-leaflet'),
+        '1.5.3',
+        true
+    );
+
+});
 /**
  * Public itinerary route map.
  * Displays only selected public itinerary information.
@@ -265,32 +306,8 @@ if (
         );
     }
 
-// Load Leaflet only on pages containing the route map.
-    wp_register_style(
-        'aussie-lap-leaflet',
-        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet/leaflet.css',
-        array(),
-        '1.9.4'
-    );
-
-    wp_enqueue_style('aussie-lap-leaflet');
-
-    // Load Leaflet marker clustering styles.
-    wp_register_style(
-        'aussie-lap-markercluster',
-        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/MarkerCluster.css',
-        array('aussie-lap-leaflet'),
-        '1.5.3'
-    );
-
     wp_enqueue_style('aussie-lap-markercluster');
 
-    wp_register_style(
-        'aussie-lap-markercluster-default',
-        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/MarkerCluster.Default.css',
-        array('aussie-lap-markercluster'),
-        '1.5.3'
-    );
 
     wp_enqueue_style('aussie-lap-markercluster-default');
 
@@ -302,24 +319,9 @@ if (
         filemtime(plugin_dir_path(__FILE__) . 'assets/css/route-map.css')
     );
 
-    wp_register_script(
-        'aussie-lap-leaflet',
-        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet/leaflet.js',
-        array(),
-        '1.9.4',
-        true
-    );
-
     wp_enqueue_script('aussie-lap-leaflet');
 
     // Load marker clustering after Leaflet.
-    wp_register_script(
-        'aussie-lap-markercluster',
-        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/leaflet.markercluster.js',
-        array('aussie-lap-leaflet'),
-        '1.5.3',
-        true
-    );
 
     wp_enqueue_script('aussie-lap-markercluster');
 
