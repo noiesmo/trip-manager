@@ -54,44 +54,16 @@ add_action('wp_enqueue_scripts', function () {
         return;
     }
 
-    wp_enqueue_style(
-        'aussie-lap-venues-leaflet',
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
-        array(),
-        '1.9.4'
-    );
+    // Reuse the shared Leaflet and MarkerCluster assets registered by route-map.php.
+    wp_enqueue_style('aussie-lap-leaflet');
+    wp_enqueue_style('aussie-lap-markercluster');
+    wp_enqueue_style('aussie-lap-markercluster-default');
 
-    wp_enqueue_style(
-        'aussie-lap-venues-markercluster',
-        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css',
-        array('aussie-lap-venues-leaflet'),
-        '1.5.3'
-    );
-
-    wp_enqueue_style(
-        'aussie-lap-venues-markercluster-default',
-        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css',
-        array('aussie-lap-venues-markercluster'),
-        '1.5.3'
-    );
-    wp_enqueue_script(
-        'aussie-lap-venues-leaflet',
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-        array(),
-        '1.9.4',
-        true
-    );
-
-    wp_enqueue_script(
-        'aussie-lap-venues-markercluster',
-        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js',
-        array('aussie-lap-venues-leaflet'),
-        '1.5.3',
-        true
-    );
+    wp_enqueue_script('aussie-lap-leaflet');
+    wp_enqueue_script('aussie-lap-markercluster');
 
     wp_localize_script(
-        'aussie-lap-venues-leaflet',
+        'aussie-lap-leaflet',
         'AussieLapVenuesData',
         array(
       'venues' => aussie_lap_get_public_venues($adventure_id),
@@ -325,7 +297,7 @@ if (allPoints.length) {
 JS;
 
 wp_add_inline_script(
-    'aussie-lap-venues-markercluster',
+    'aussie-lap-markercluster',
     $script,
     'after'
 );

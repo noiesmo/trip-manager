@@ -718,6 +718,13 @@ function lap_previous_process_csv_import() {
         wp_die('The selected CSV file could not be accessed.');
     }
 
+    // Limit CSV size to prevent excessive memory and processing use.
+    $csv_size = filesize($csv_path);
+
+    if ($csv_size === false || $csv_size > 5 * MB_IN_BYTES) {
+        wp_die('The CSV file exceeds the maximum permitted size of 5 MB.');
+    }
+
     global $wpdb;
 
     $handle = fopen($csv_path, 'r');
@@ -753,8 +760,17 @@ function lap_previous_process_csv_import() {
     $skipped = 0;
     $missing = array();
     $errors = array();
+    $row_count = 0;
+    $maximum_rows = 5000;
 
     while (($row = fgetcsv($handle)) !== false) {
+
+        $row_count++;
+
+        if ($row_count > $maximum_rows) {
+            $errors[] = 'Import stopped: the CSV exceeds the maximum of 5,000 data rows.';
+            break;
+        }
 
         if (count($row) !== 5) {
             $errors[] = 'Invalid CSV row encountered.';
@@ -769,40 +785,66 @@ function lap_previous_process_csv_import() {
         $latitude = trim($latitude);
         $longitude = trim($longitude);
 
+        // Reject unexpectedly long CSV fields.
+        if (
+            strlen($photo_filename) > 255 ||
+            strlen($title) > 500 ||
+            strlen($captured_at) > 19 ||
+            strlen($latitude) > 32 ||
+            strlen($longitude) > 32
+        ) {
+            $errors[] = 'A CSV field exceeds its permitted length.';
+            continue;
+        }
+
+        // Accept JPEG filenames using either .jpg or .jpeg.
+        $photo_extension = strtolower(
+            pathinfo($photo_filename, PATHINFO_EXTENSION)
+        );
+
         if (
             !$photo_filename ||
-            strtolower(pathinfo($photo_filename, PATHINFO_EXTENSION)) !== 'jpeg'
+            !in_array($photo_extension, array('jpg', 'jpeg'), true)
         ) {
             $errors[] = 'Invalid photo filename: ' . $photo_filename;
             continue;
         }
 
-        // CSV filenames are matched to WordPress's original scaled JPEG.
-        // Numbered duplicates such as -1-scaled.jpeg are never considered.
-        $expected_basename = pathinfo($photo_filename, PATHINFO_FILENAME)
-            . '-scaled.jpeg';
+        // Match scaled or unscaled original JPEGs.
+        // Never match thumbnails or numbered duplicate uploads.
+        $photo_basename = pathinfo($photo_filename, PATHINFO_FILENAME);
 
-        $like_pattern = '%' . $wpdb->esc_like('/' . $expected_basename);
-
-        $attachments = $wpdb->get_results(
-            $wpdb->prepare(
-                "SELECT p.ID, pm.meta_value AS attached_file
-                 FROM {$wpdb->posts} p
-                 INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID
-                 WHERE p.post_type = 'attachment'
-                 AND pm.meta_key = '_wp_attached_file'
-                 AND pm.meta_value LIKE %s",
-                $like_pattern
-            )
+        $expected_basenames = array(
+            $photo_basename . '-scaled.jpeg',
+            $photo_basename . '-scaled.jpg',
+            $photo_basename . '.jpeg',
+            $photo_basename . '.jpg',
         );
 
         $attachment_id = 0;
 
-        foreach ($attachments as $attachment) {
+        foreach ($expected_basenames as $expected_basename) {
 
-            if (basename($attachment->attached_file) === $expected_basename) {
-                $attachment_id = absint($attachment->ID);
-                break;
+            $like_pattern = '%' . $wpdb->esc_like('/' . $expected_basename);
+
+            $attachments = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT p.ID, pm.meta_value AS attached_file
+                     FROM {$wpdb->posts} p
+                     INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID
+                     WHERE p.post_type = 'attachment'
+                     AND pm.meta_key = '_wp_attached_file'
+                     AND pm.meta_value LIKE %s",
+                    $like_pattern
+                )
+            );
+
+            foreach ($attachments as $attachment) {
+
+                if (basename($attachment->attached_file) === $expected_basename) {
+                    $attachment_id = absint($attachment->ID);
+                    break 2;
+                }
             }
         }
 

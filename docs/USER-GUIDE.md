@@ -1,0 +1,258 @@
+# Trip Manager — User Guide
+
+Trip Manager is a WordPress plugin for planning, managing and sharing adventures. It supports road trips, motorcycle journeys, cruises and other types of travel.
+
+This guide covers the main features available to adventure owners and website administrators.
+
+## 1. Getting Started
+
+### Installing Trip Manager
+
+1. Install and activate the Trip Manager plugin through the WordPress administration area.
+2. After activation, the Trip Manager menus will appear in the WordPress dashboard.
+3. Open **Adventures** to create your first adventure.
+
+### Creating an Adventure
+
+Create a new Adventure and configure its details.
+
+Depending on your plans, the settings can include:
+
+- Adventure title and description.
+- Singular and plural activity names, such as "Travel Day" and "Travel Days".
+- Starting location name and optional GPS coordinates.
+- Currency for displaying costs.
+- Distance unit (kilometres or miles).
+- Countdown date and time.
+- Links to the WordPress pages used for the adventure's introduction, itinerary, route map, places, venues, gallery and updates.
+
+Save the Adventure before adding its itinerary and related information.
+
+## 2. Managing an Adventure
+
+Trip Manager provides separate areas for the main information associated with an Adventure.
+
+### Itinerary Stops
+
+Use **Itinerary Stops** to manage the individual days or activities in an Adventure.
+
+An itinerary stop can contain information such as:
+
+- Day number and date.
+- Day type.
+- Departure and arrival locations.
+- Distance and route information.
+- Travel notes and things to see.
+- GPS coordinates and Google Maps links.
+- Fuel stops.
+- Accommodation details and costs.
+- Itinerary change notes.
+
+The available fields depend on the information relevant to your trip.
+
+### Places of Interest
+
+Use **Places of Interest** to manage attractions and other locations associated with an Adventure.
+
+Places can be associated with an itinerary stop and displayed on the relevant maps and pages.
+
+### Food and Drink Venues
+
+Use **Food & Drink Venues** to manage restaurants, cafes, pubs and other venues.
+
+Venue information can include its name, type, address, contact details, website and GPS coordinates.
+
+### Trip Updates and Delays
+
+Use **Trip Updates** to record news and information about an Adventure.
+
+Delay information can be associated with itinerary stops where applicable.
+
+### Photos and Videos
+
+Use **Trip Photos / Videos** to manage media associated with an Adventure.
+
+Media can be associated with relevant itinerary stops so visitors can browse photos and videos in the context of the trip.
+
+### Maps and GPS
+
+Trip Manager uses GPS coordinates to display itinerary stops, Places of Interest and venues on interactive maps.
+
+Check that latitude and longitude values are valid when entering location information. Latitude ranges from -90 to 90, and longitude ranges from -180 to 180.
+
+## 3. Previous Adventures
+
+Previous Adventures allow you to publish galleries from completed trips independently of your current Adventures.
+
+### Creating a Previous Adventure
+
+Create a Previous Adventure and enter its title and other relevant details.
+
+### Managing Previous Adventure Media
+
+Use **Previous Adventure Media** to manage photos and videos and associate them with the appropriate Previous Adventure.
+
+Photos with GPS information can be displayed on maps.
+
+### Bulk Adding Photos
+
+The **Bulk Add Photos** feature allows an administrator to select multiple existing images from the WordPress Media Library and associate them with a published itinerary stop.
+
+The selected images are used to create separate Trip Photo records associated with that stop and its Adventure.
+
+Important:
+
+- The selected images must already exist in the Media Library.
+- The selected itinerary stop must be published and belong to an Adventure.
+- Bulk Add Photos requires administrator-level permissions.
+- Newly created Trip Photo records are saved as Drafts.
+- Review the new records and publish them when they are ready to appear publicly.
+
+### Importing Previous Adventure Photos
+
+The **Import Previous Adventure Photos** tool can associate existing WordPress Media Library JPEG images with a Previous Adventure using a CSV file.
+
+The CSV importer does not upload image files. The images must already exist in the WordPress Media Library.
+
+The required CSV headings, in this exact order, are:
+
+`FileName,TitleName,DateTimeOriginal,GPSLatitude,GPSLongitude`
+
+Important requirements:
+
+- Supported image extensions are `.jpg` and `.jpeg`.
+- The filename must match an image in the Media Library.
+- The date format must be `YYYY-MM-DD HH:MM:SS`.
+- GPS latitude and longitude must both be supplied or both be blank.
+- GPS coordinates must be valid.
+- Images already associated with the same Previous Adventure are skipped.
+
+The importer looks for the original image and supported WordPress scaled-image filename variants.
+
+CSV files must be placed in the plugin's `data` directory on the server. The importer does not provide a browser file-upload field for these CSV files.
+
+## 4. CSV Importing
+
+Trip Manager provides CSV importing for itinerary stops and Previous Adventure photos.
+
+### Itinerary CSV Import
+
+Use **Import Itinerary** to preview and import itinerary information.
+
+The CSV template is available in the plugin's `resources` directory.
+
+The importer supports up to 200 data rows and a maximum file size of 2 MB.
+
+The `Day` heading is required. Day numbers must be positive integers and unique within the CSV.
+
+The importer validates the data and displays a preview before changes are applied. Review the preview carefully before confirming the import.
+
+Supported Day Types include:
+
+- Travel Day
+- Rest Day
+- At Sea
+- Port Day
+- Activity Day
+
+The older `Non-Travel Day` field is also supported for compatibility when a Day Type is not supplied.
+
+#### Important: Updating Existing Itinerary Stops
+
+An imported row updates an existing stop when its day number matches a stop in the selected Adventure. Otherwise, a new stop is created.
+
+When an existing stop is updated:
+
+- Its title is replaced using the arrival location, departure location or day number.
+- Its content is replaced by the imported Travel Notes.
+- Its status is set to Published.
+- Its imported itinerary fields are updated.
+- Blank CSV fields can replace existing values with blank values.
+
+Do not use an incomplete CSV to make routine changes to existing stops. Check that the file contains all the information you want to retain before confirming an import.
+
+For schedule changes after importing, use **Reschedule Itinerary** where appropriate.
+
+### Previous Adventure Photo CSV Import
+
+The Previous Adventure photo importer has a separate CSV format and workflow. It accepts JPEG images already present in the Media Library; it does not import itinerary information or video files.
+
+If an import reports errors, check the CSV headings, row structure, filenames, dates and GPS coordinates.
+
+## 5. Shortcodes
+
+Trip Manager uses WordPress shortcodes to display Adventure information on website pages.
+
+Examples include:
+
+- `[aussie_lap_itinerary]` — displays an itinerary.
+- `[aussie_lap_route_map]` — displays a route map.
+- `[aussie_lap_places]` — displays Places of Interest.
+- `[aussie_lap_venues]` — displays Food & Drink Venues.
+- `[aussie_lap_places_venues]` — displays Places and Venues together.
+- `[aussie_lap_gallery]` — displays trip media.
+- `[aussie_lap_updates]` — displays trip updates.
+- `[aussie_lap_countdowns]` — displays Adventure countdowns.
+- `[aussie_lap_cruise_overview]` — displays a cruise overview.
+- `[aussie_lap_previous_adventures trip="your-trip-slug"]` — displays a Previous Adventure gallery.
+
+Many shortcodes accept an `adventure` parameter to select the Adventure to display. Some can also use the Adventure associated with the current WordPress page.
+
+For all shortcode parameters and examples, see the separate **Shortcode Reference** in the `docs` directory.
+
+## 6. Facebook Integration
+
+Trip Manager includes optional Facebook integration for publishing Adventure updates to Facebook Pages.
+
+The integration requires Facebook Page configuration and an appropriately configured access token.
+
+Administrators can use the Facebook Connection and Facebook Publishing screens to configure and manage the integration.
+
+Access tokens are sensitive credentials. Store token files securely outside the publicly accessible website directory and restrict access to authorised server users.
+
+A connection test checks the configured Facebook Page connection. It does not publish a post.
+
+The publishing screen distinguishes between creating an unpublished test post and publishing a post publicly. Check the selected publishing option before proceeding.
+
+Facebook integration is optional. Trip Manager's core itinerary, map, gallery and Adventure features do not require it.
+
+## 7. Troubleshooting
+
+### Maps are missing or do not display correctly
+
+- Check that the relevant locations have valid latitude and longitude values.
+- Confirm that the correct Adventure is selected.
+- Check that the page contains the appropriate Trip Manager shortcode.
+- Check the browser console for JavaScript errors.
+- Ensure the website can load its map tile provider.
+
+### Itinerary locations are missing
+
+- Check that the itinerary stops belong to the intended Adventure.
+- Confirm that the stops have valid coordinates.
+- Check that the correct Adventure is selected by the shortcode or page configuration.
+
+### Images are not displaying
+
+- Confirm that the image exists in the WordPress Media Library.
+- Check that the media item is associated with the correct Adventure or Previous Adventure.
+- Check the image URL and WordPress media permissions.
+
+### CSV imports report errors
+
+- Use the correct CSV template and headings.
+- Check that the file is within the size and row limits.
+- Check that required values are present.
+- Check dates, day numbers and GPS coordinates.
+- Review the import preview and any reported errors before confirming.
+
+### A shortcode does not display the expected information
+
+- Check the shortcode spelling.
+- Check the Adventure ID or slug, if supplied.
+- Confirm that the Adventure and related content are published.
+- Check that the shortcode is placed on the intended WordPress page.
+
+---
+
+For detailed shortcode options, installation settings and administrator configuration, see the other documents in the `docs` directory.

@@ -2,152 +2,186 @@
 
 **A flexible WordPress trip management plugin for adventures of all kinds.**
 
-Trip Manager helps you organise, manage and share trips and adventures through your WordPress website.
+Trip Manager helps you plan, manage and share adventures through your WordPress website.
 
-It was originally developed to manage a motorcycle journey around Australia and has grown to support different types of adventures, including motorcycle trips, road trips and cruises.
+Designed for road trips, motorcycle journeys, cruises and other adventures, Trip Manager allows you to manage itineraries, maps, places, venues, photos, updates and previous adventures.
 
-The plugin retains its original internal identifiers and shortcode names to maintain compatibility with existing installations.
+The plugin supports multiple Adventures within one WordPress installation.
 
 ## Features
 
 - Create and manage multiple Adventures.
-- Configure individual Adventure titles and activity descriptions.
-- Set a starting location and map coordinates for each Adventure.
+- Configure individual Adventure titles, descriptions and settings.
+- Set starting locations and GPS coordinates.
 - Build itineraries with stops, distances and accommodation information.
 - Display interactive route maps.
-- Manage Places and Points of Interest.
-- Manage venues and food and drink locations.
+- Manage Places of Interest.
+- Manage Food & Drink Venues.
 - Display combined Places and Venues maps.
-- Publish trip updates.
-- Manage trip delays.
+- Publish trip updates and manage delays.
 - Display countdowns to upcoming Adventures.
-- Create photo galleries.
-- Manage previous Adventures and their media.
+- Create photo and video galleries.
+- Manage Previous Adventures and their media.
 - Import itinerary information using CSV files.
+- Import Previous Adventure photos using CSV files.
 - Optional Facebook connection and publishing for individual Adventures.
+
+## Documentation
+
+Three guides are included in the `docs` directory:
+
+| Document | Description |
+|---|---|
+| [User Guide](docs/USER-GUIDE.md) | Creating Adventures, managing itineraries, media, maps and updates, and using CSV imports. |
+| [Shortcode Reference](docs/SHORTCODE-REFERENCE.md) | All registered shortcodes, their parameters and examples. |
+| [Administrator & Installation Guide](docs/ADMIN-INSTALLATION-GUIDE.md) | Installation, configuration, permissions, integrations, security and maintenance. |
 
 ## Requirements
 
 - A self-hosted WordPress installation.
 - A web server running PHP with standard WordPress requirements.
-- Internet access for externally hosted map libraries and map tiles.
+- Internet access for map tiles and optional external services such as geocoding and Facebook publishing.
 
 Specific minimum WordPress and PHP versions have not yet been formally established.
 
+Mapping libraries are bundled locally with the plugin.
+
 ## Installation
 
-1. Download or clone this repository.
-2. Place the `trip-manager` plugin folder in your WordPress `wp-content/plugins/` directory.
-3. In WordPress administration, open **Plugins**.
-4. Activate **Trip Manager**.
-5. Open the Trip Manager administration menu to configure your Adventures.
+1. Download the Trip Manager plugin ZIP package.
+2. In WordPress administration, open **Plugins → Add New Plugin**.
+3. Select **Upload Plugin**.
+4. Choose the ZIP package and select **Install Now**.
+5. Activate **Trip Manager**.
+6. Open the Trip Manager administration menu to configure your Adventures.
 
 The main plugin file is:
 
 `trip-manager.php`
 
-## Getting started
+For detailed installation and configuration instructions, see the [Administrator & Installation Guide](docs/ADMIN-INSTALLATION-GUIDE.md).
+
+## Getting Started
 
 1. Create a new Adventure.
-2. Open its Adventure Details settings.
-3. Enter the Adventure title and activity descriptions.
-4. Configure the distance unit and accommodation currency.
-5. Optionally enter a starting location name and its latitude and longitude.
-6. Add the relevant itinerary stops, Places, venues, photos and updates.
-7. Create WordPress pages for the information you want to display.
-8. Add the relevant Trip Manager shortcodes to those pages.
+2. Configure its title and activity descriptions.
+3. Set the distance unit and currency.
+4. Optionally enter a starting location and its GPS coordinates.
+5. Add itinerary stops, Places, venues, photos and updates.
+6. Create WordPress pages for the information you want to display.
+7. Add the relevant Trip Manager shortcodes to those pages.
 
-Each Adventure can be selected by its numeric WordPress post ID or its slug.
+Each Adventure can generally be selected using its numeric WordPress post ID or slug.
 
 For example:
 
 `[aussie_lap_route_map adventure="105"]`
 
-If an Adventure is not explicitly specified, some shortcodes can identify the Adventure from the current WordPress page.
+Some shortcodes can identify an Adventure automatically from the current WordPress page when an explicit Adventure is not supplied.
 
-## Shortcodes
+See the [Shortcode Reference](docs/SHORTCODE-REFERENCE.md) for all available shortcodes and parameters.
 
-The plugin retains its existing `aussie_lap_` shortcode prefix for compatibility.
+## CSV Importing
 
-| Shortcode | Purpose |
-|---|---|
-| `[aussie_lap_itinerary]` | Displays an Adventure itinerary. |
-| `[aussie_lap_route_map]` | Displays the Adventure route map. |
-| `[aussie_lap_places]` | Displays Places. |
-| `[aussie_lap_venues]` | Displays venues. |
-| `[aussie_lap_places_venues]` | Displays the combined Places and Venues map and listings. |
-| `[aussie_lap_gallery]` | Displays a photo gallery. |
-| `[aussie_lap_updates]` | Displays trip updates. |
-| `[aussie_lap_countdowns]` | Displays upcoming Adventure countdowns. |
-| `[aussie_lap_cruise_overview]` | Displays a cruise overview. |
-| `[aussie_lap_previous_adventures trip="new-zealand-2026"]` | Displays a previous Adventure. |
+Trip Manager includes two separate CSV import workflows.
 
-### Shortcode examples
+### Itinerary Import
 
-Display an itinerary:
+The itinerary importer provides validation and a preview before changes are applied.
 
-`[aussie_lap_itinerary adventure="105"]`
-
-Display a route map:
-
-`[aussie_lap_route_map adventure="105"]`
-
-Display Places and Venues:
-
-`[aussie_lap_places_venues adventure="around-australia"]`
-
-Display a cruise overview:
-
-`[aussie_lap_cruise_overview adventure="105"]`
-
-Display a previous Adventure:
-
-`[aussie_lap_previous_adventures trip="new-zealand-2026"]`
-
-The itinerary shortcode also supports an `accordion` attribute.
-
-For example:
-
-`[aussie_lap_itinerary adventure="105" accordion="true"]`
-
-## Itinerary CSV import
-
-Trip Manager includes an itinerary CSV importer with file validation and a preview process before importing.
-
-The repository includes two useful resources:
+Included resources:
 
 - `resources/itinerary-import-template-v2.csv` — example CSV template.
 - `resources/itinerary-csv-import-guide-v2.pdf` — CSV import instructions.
 
-CSV uploads are limited to 2 MB.
+Limits:
 
-Use the supplied template and guide when preparing itinerary data.
+- Maximum file size: 2 MB.
+- Maximum: 200 data rows.
 
-## Facebook integration
+An import can update existing itinerary stops as well as create new ones. Existing stops are updated by matching day number within the selected Adventure. Blank imported fields can replace existing values.
+
+Always review the CSV preview carefully before confirming an import.
+
+### Previous Adventure Photo Import
+
+The Previous Adventure photo importer associates existing WordPress Media Library JPEG images with a Previous Adventure.
+
+Limits:
+
+- Maximum CSV file size: 5 MB.
+- Maximum: 5,000 data rows.
+
+The images must already exist in the Media Library. The importer does not upload image files or import videos.
+
+See the User Guide and Administrator & Installation Guide for the required CSV formats and further details.
+
+## Facebook Integration
 
 Facebook integration is optional.
 
 The plugin includes Facebook connection testing and publishing functionality. Connections are configured for individual Adventures.
 
-A Facebook Page and the appropriate Facebook access credentials are required to use publishing features. Facebook permissions and API requirements are controlled by Meta and may change.
+A Facebook Page and appropriately configured access credentials are required. Facebook permissions and API requirements are controlled by Meta and may change.
+
+Access tokens are stored in external JSON token files configured through `wp-config.php`. Token files should be protected and kept outside publicly accessible website directories.
 
 The plugin communicates with the Facebook Graph API.
 
-## Maps and external services
+See the Administrator & Installation Guide for configuration and security information.
 
-Trip Manager uses externally hosted mapping libraries:
+## Maps and External Services
+
+### Bundled Mapping Libraries
+
+Trip Manager bundles the following mapping libraries locally. They are not loaded from a third-party CDN:
 
 - Leaflet 1.9.4 — https://leafletjs.com/
 - Leaflet.markercluster 1.5.3 — https://github.com/Leaflet/Leaflet.markercluster
 
-These libraries are loaded from the unpkg CDN.
+Their licence notices are included in:
 
-Map tiles may use OpenStreetMap data. OpenStreetMap attribution is displayed with the maps.
+- `assets/vendor/leaflet/LICENSE`
+- `assets/vendor/leaflet.markercluster/LICENSE`
 
-OpenStreetMap tile usage information:
+Leaflet is distributed under the BSD 2-Clause licence. Leaflet.markercluster is distributed under the MIT licence.
+
+### OpenStreetMap Map Tiles
+
+Trip Manager maps may request map tiles from OpenStreetMap tile services. These requests are made by visitors' browsers when maps are displayed.
+
+The tile service receives normal technical information associated with web requests, such as the visitor's IP address.
+
+OpenStreetMap attribution is displayed with the maps.
+
+Tile usage policy:
+
 https://operations.osmfoundation.org/policies/tiles/
 
-Leaflet is distributed under the BSD 2-Clause licence. Leaflet.markercluster is distributed under the MIT licence. Their respective licence terms apply to those projects.
+### OpenStreetMap Nominatim Geocoding
+
+An administrator can optionally request geocoding for itinerary stops.
+
+When this feature is used, Trip Manager sends relevant destination, accommodation and accommodation address search information to the OpenStreetMap Nominatim service.
+
+Nominatim returns location information, including coordinates, which Trip Manager stores in the local WordPress database for the relevant stop.
+
+Geocoding is initiated by an administrator; it is not performed automatically for ordinary site visitors.
+
+Nominatim usage policy:
+
+https://operations.osmfoundation.org/policies/nominatim/
+
+### Facebook
+
+When an administrator tests a Facebook connection or publishes an update, Trip Manager communicates with the Facebook Graph API.
+
+Depending on the action, information sent to Meta includes the Facebook Page ID, update message and configured access token required to authenticate the request.
+
+Further information:
+
+- Graph API documentation: https://developers.facebook.com/docs/graph-api/
+- Meta Privacy Policy: https://www.facebook.com/privacy/policy/
 
 ## Compatibility
 
@@ -169,7 +203,7 @@ See the `LICENSE` file for the full licence text.
 
 GitHub: https://github.com/noiesmo
 
-## Contributions and feedback
+## Contributions and Feedback
 
 Bug reports, suggestions and contributions are welcome through the GitHub repository:
 

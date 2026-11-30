@@ -141,25 +141,9 @@ function aussie_lap_facebook_create_public_post($message, $post_id) {
         );
     }
 
+    // The connection helper has already validated the token file.
     $page_id = $connection['page_id'];
     $access_token = $connection['access_token'];
-    $token_contents = file_get_contents($token_file);
-    $token_data = is_string($token_contents)
-        ? json_decode($token_contents, true)
-        : null;
-
-    if (
-        !is_array($token_data) ||
-        empty($token_data['access_token']) ||
-        empty($token_data['page_id']) ||
-        !hash_equals($page_id, (string) $token_data['page_id'])
-    ) {
-        return array(
-            'status'  => 'failed',
-            'post_id' => '',
-            'error'   => 'The Facebook Page token is missing, invalid, or belongs to a different Page.',
-        );
-    }
 
     $response = wp_remote_post(
         'https://graph.facebook.com/v27.0/' . rawurlencode($page_id) . '/feed',

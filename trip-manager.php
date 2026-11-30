@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Trip Manager
  * Description: A flexible trip management system for adventures of all kinds.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Michael Noiesen
  * Author URI: https://github.com/noiesmo
  * Text Domain: trip-manager
@@ -727,12 +727,15 @@ function aussie_lap_manager_dashboard() {
 	        : '';
 
 	    // Save and validate starting coordinates.
-	    $latitude = isset($_POST['starting_location_latitude'])
-	        ? trim(wp_unslash($_POST['starting_location_latitude']))
+	    $latitude_raw = $_POST['starting_location_latitude'] ?? '';
+	    $longitude_raw = $_POST['starting_location_longitude'] ?? '';
+
+	    $latitude = is_scalar($latitude_raw)
+	        ? trim((string) wp_unslash($latitude_raw))
 	        : '';
 
-	    $longitude = isset($_POST['starting_location_longitude'])
-	        ? trim(wp_unslash($_POST['starting_location_longitude']))
+	    $longitude = is_scalar($longitude_raw)
+	        ? trim((string) wp_unslash($longitude_raw))
 	        : '';
 
 	    $details['starting_location_latitude'] =
@@ -962,6 +965,11 @@ function aussie_lap_save_stop_adventure($post_id) {
         get_post_type($adventure_id) !== 'lap_adventure' ||
         get_post_status($adventure_id) === 'trash'
     ) {
+        return;
+    }
+
+    // Confirm the current user can edit the selected Adventure.
+    if (!current_user_can('edit_post', $adventure_id)) {
         return;
     }
 
@@ -1757,7 +1765,7 @@ function aussie_lap_trip_details_page() {
                         <input type="text" id="trip_title" name="trip_title"
                             class="regular-text"
                             value="<?php echo esc_attr($details['trip_title']); ?>" required>
-                        <p class="description">For example: Around Australia - Motorcycle Adventure or Mediterranean Cruise</p>
+			    <p class="description">For example: Motorcycle Adventure, Road Trip or Mediterranean Cruise</p>
                     </td>
                 </tr>
 
@@ -2314,6 +2322,11 @@ add_action('admin_post_aussie_lap_preview_import', function () {
         wp_die('Please select a valid Adventure before importing.');
     }
 
+    // Confirm the current user can edit this Adventure.
+    if (!current_user_can('edit_post', $adventure_id)) {
+        wp_die('You are not permitted to import into this Adventure.');
+    }
+
     // Check that a file was submitted.
     if (!isset($_FILES['csv_file'])) {
         wp_die('Please select a CSV file.');
@@ -2468,6 +2481,12 @@ add_action('admin_post_aussie_lap_preview_import', function () {
                     ': Invalid date format or date value: ' . $date;
             }
 
+            // Read the legacy Non-Travel Day value.
+            $nontravel = aussie_lap_csv_value(
+                $row,
+                array('Non-Travel Day', 'Non-Travel')
+            );
+
             // Read and validate the optional Day Type.
             $day_type = aussie_lap_csv_value($row, array('Day Type'));
 
@@ -2480,7 +2499,7 @@ add_action('admin_post_aussie_lap_preview_import', function () {
                     'activity day' => 'Activity Day'
                 );
 
-                $day_type_key = strtolower(trim($day_type));
+                $day_type_key = strtolower(trim(preg_replace('/\s+/', ' ', $day_type)));
 
                 if (!isset($day_type_options[$day_type_key])) {
                     $errors[] = 'Day ' . $day .
@@ -2488,6 +2507,28 @@ add_action('admin_post_aussie_lap_preview_import', function () {
                         '". Use Travel Day, Rest Day, At Sea, Port Day or Activity Day.';
                 } else {
                     $day_type = $day_type_options[$day_type_key];
+                }
+            }
+
+            // Convert the legacy Non-Travel Day value when Day Type is absent.
+            if ($day_type === '') {
+                $legacy_nontravel = strtolower(trim($nontravel));
+
+                if (in_array($legacy_nontravel, array('1', 'yes', 'true', 'y'), true)) {
+                    $day_type = 'Rest Day';
+                } elseif (
+                    in_array(
+                        $legacy_nontravel,
+                        array('', '0', 'no', 'false', 'n'),
+                        true
+                    )
+                ) {
+                    $day_type = 'Travel Day';
+                } else {
+                    $errors[] = 'Day ' . $day .
+                        ': Invalid Non-Travel Day value "' . $nontravel .
+                        '". Use Yes or No.';
+                    $day_type = 'Travel Day';
                 }
             }
 
@@ -2523,15 +2564,27 @@ add_action('admin_post_aussie_lap_preview_import', function () {
                     ': Only one coordinate has been supplied.';
             }
 
+            // Read and validate the optional itinerary distance.
+            $km = aussie_lap_csv_value(
+                $row,
+                array('Kilometres', 'Kilometers', 'KM', 'Distance')
+            );
+
+            if ($km !== '' && !is_numeric($km)) {
+                $errors[] = 'Day ' . $day . ': Distance must be numeric.';
+            } elseif ($km !== '' && (float)$km < 0) {
+                $errors[] = 'Day ' . $day . ': Distance cannot be negative.';
+            }
+
             // Add the validated itinerary record.
             $rows[] = array(
                 'day' => $day,
                 'date' => $date,
                 'depart' => aussie_lap_csv_value($row, array('Depart', 'Starting Location')),
                 'arrive' => aussie_lap_csv_value($row, array('Arrive', 'Destination')),
-                'km' => aussie_lap_csv_value($row, array('Kilometres', 'Kilometers', 'KM', 'Distance')),
+                'km' => $km,
                 'route' => aussie_lap_csv_value($row, array('Route Deviations')),
-                'nontravel' => aussie_lap_csv_value($row, array('Non-Travel Day', 'Non-Travel')),
+                'nontravel' => $nontravel,
                 'day_type' => $day_type,
                 'notes' => aussie_lap_csv_value($row, array('Travels Notes', 'Travel Notes')),
                 'things_to_see' => aussie_lap_csv_value($row, array('Things To See')),
@@ -2646,6 +2699,10 @@ add_action('admin_post_aussie_lap_confirm_import', function () {
         wp_die('Import blocked. The selected Adventure is no longer valid. Please start again.');
     }
 
+    // Confirm the current user can still edit this Adventure.
+    if (!current_user_can('edit_post', $adventure_id)) {
+        wp_die('You are not permitted to import into this Adventure.');
+    }
 
     // Refuse to import a preview containing validation errors.
     if (!empty($preview['errors'])) {
@@ -2684,6 +2741,15 @@ add_action('admin_post_aussie_lap_confirm_import', function () {
         }
 
         $day = $row['day'];
+
+        // Reject negative or non-numeric itinerary distances.
+        if (
+            $row['km'] !== '' &&
+            (!is_numeric($row['km']) || (float)$row['km'] < 0)
+        ) {
+            $confirmation_errors[] =
+                'Day ' . $day . ' contains an invalid or negative distance.';
+        }
 
         // Check that every expected text field exists.
         $required_fields = array(
@@ -2819,7 +2885,16 @@ add_action('admin_post_aussie_lap_confirm_import', function () {
         );
 
 	if ($existing) {
-	    $post_data['ID'] = $existing[0]->ID;
+              // Verify permission before updating an existing itinerary stop.
+              $existing_stop_id = absint($existing[0]->ID);
+
+              if (!current_user_can('edit_post', $existing_stop_id)) {
+                  $failed++;
+                  $errors[] = 'Day ' . $day . ': You do not have permission to edit the existing stop.';
+                  continue;
+              }
+
+              $post_data['ID'] = $existing_stop_id;
 	    $post_id = wp_update_post($post_data, true);
 	} else {
 	    $post_id = wp_insert_post($post_data, true);
@@ -3661,6 +3736,11 @@ add_action('admin_post_aussie_lap_geocode_batch', function () {
         wp_die('Please select a valid Adventure.');
     }
 
+    // Confirm the current user can edit this Adventure.
+    if (!current_user_can('edit_post', $adventure_id)) {
+        wp_die('You are not permitted to geocode this Adventure.');
+    }
+
     $stops = get_posts(array(
         'post_type' => 'lap_stop',
         'post_status' => array('publish', 'draft', 'private', 'pending'),
@@ -3683,6 +3763,11 @@ add_action('admin_post_aussie_lap_geocode_batch', function () {
 
         if ($processed >= 5) {
             break;
+        }
+
+        // Confirm permission to modify this individual stop.
+        if (!current_user_can('edit_post', $stop->ID)) {
+            continue;
         }
 
         $latitude = get_post_meta($stop->ID, '_lap_latitude', true);
@@ -3893,28 +3978,51 @@ add_action('admin_post_aussie_lap_geocode_batch', function () {
                     true
                 );
 
+                // Validate the returned coordinates before saving.
+                $result = (
+                    is_array($body) &&
+                    isset($body[0]) &&
+                    is_array($body[0])
+                ) ? $body[0] : array();
+
+                $result_latitude = (
+                    isset($result['lat']) &&
+                    is_numeric($result['lat'])
+                ) ? (float) $result['lat'] : null;
+
+                $result_longitude = (
+                    isset($result['lon']) &&
+                    is_numeric($result['lon'])
+                ) ? (float) $result['lon'] : null;
+
                 if (
                     $http_code === 200 &&
-                    !empty($body[0]['lat']) &&
-                    !empty($body[0]['lon'])
+                    $result_latitude !== null &&
+                    $result_longitude !== null &&
+                    $result_latitude >= -90 &&
+                    $result_latitude <= 90 &&
+                    $result_longitude >= -180 &&
+                    $result_longitude <= 180
                 ) {
 
                     update_post_meta(
                         $stop->ID,
                         '_lap_latitude',
-                        sanitize_text_field($body[0]['lat'])
+                        $result_latitude
                     );
 
                     update_post_meta(
                         $stop->ID,
                         '_lap_longitude',
-                        sanitize_text_field($body[0]['lon'])
+                        $result_longitude
                     );
 
                     update_post_meta(
                         $stop->ID,
                         '_lap_geocode_status',
-                        sanitize_text_field($body[0]['display_name'])
+                        isset($result['display_name']) && is_scalar($result['display_name'])
+                            ? sanitize_text_field((string) $result['display_name'])
+                            : 'Location found'
                     );
 
                     $found = true;
@@ -4088,6 +4196,7 @@ function aussie_lap_reschedule_page() {
     $clear_stop_id = isset($_POST['clear_note_stop_id'])
         ? absint($_POST['clear_note_stop_id'])
         : 0;
+    $clear_stop = get_post($clear_stop_id);
 	if (
 	    !$clear_stop ||
 	    $clear_stop->post_type !== 'lap_stop' ||
@@ -4342,6 +4451,9 @@ function aussie_lap_reschedule_page() {
             'aussie_lap_reschedule_apply',
             'aussie_lap_reschedule_nonce'
         );
+
+        // Load the selected itinerary stop before validating it.
+        $start_stop = get_post($start_id);
 
         if ($days === false || $days === 0 || abs($days) > 365) {
 

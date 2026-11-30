@@ -33,9 +33,6 @@ add_shortcode('aussie_lap_itinerary', function ($atts = array()) {
         'post_type'      => 'lap_stop',
         'post_status'    => 'publish',
         'posts_per_page' => -1,
-        'meta_key'       => '_lap_day_number',
-        'orderby'        => 'meta_value_num',
-        'order'          => 'ASC',
         'meta_query'     => array(
             array(
                 'key'     => '_lap_adventure_id',
@@ -45,6 +42,27 @@ add_shortcode('aussie_lap_itinerary', function ($atts = array()) {
             ),
         ),
     ));
+
+    // Sort by the displayed day number, falling back to the original
+    // day number for itinerary stops created before rescheduling.
+    usort($stops, function ($a, $b) {
+        $day_a = get_post_meta($a->ID, '_lap_display_day_number', true);
+        $day_b = get_post_meta($b->ID, '_lap_display_day_number', true);
+
+        if ($day_a === '') {
+            $day_a = get_post_meta($a->ID, '_lap_day_number', true);
+        }
+
+        if ($day_b === '') {
+            $day_b = get_post_meta($b->ID, '_lap_day_number', true);
+        }
+
+        $comparison = (int) $day_a <=> (int) $day_b;
+
+        return $comparison !== 0
+            ? $comparison
+            : ($a->ID <=> $b->ID);
+    });
 
     if (!$stops) {
         return '<p>The itinerary is currently unavailable.</p>';
@@ -169,19 +187,12 @@ add_shortcode('aussie_lap_itinerary', function ($atts = array()) {
 
             <?php if ($change_note): ?>
             <div class="lap-delay-notice">
-                <strong>TRIP DELAY – DAY <?php echo esc_html($get('day_number')); ?></strong>
+                <strong>TRIP DELAY – DAY <?php echo esc_html($day); ?></strong>
                 <p><?php echo esc_html($change_note); ?></p>
             </div>
             <?php endif; ?>
 
         <?php else: ?>
-
-            <?php if ($change_note): ?>
-            <div class="lap-delay-notice">
-                <strong>TRIP DELAY – DAY <?php echo esc_html($get('day_number')); ?></strong>
-                <p><?php echo esc_html($change_note); ?></p>
-            </div>
-            <?php endif; ?>
 
             <article class="lap-day">
                 <div class="lap-day-header">
@@ -193,6 +204,13 @@ add_shortcode('aussie_lap_itinerary', function ($atts = array()) {
                         <span><?php echo esc_html($date_display); ?></span>
                     <?php endif; ?>
                 </div>
+
+                <?php if ($change_note): ?>
+                <div class="lap-delay-notice">
+                    <strong>TRIP DELAY – DAY <?php echo esc_html($day); ?></strong>
+                    <p><?php echo esc_html($change_note); ?></p>
+                </div>
+                <?php endif; ?>
 
         <?php endif; ?>
 

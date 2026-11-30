@@ -54,6 +54,53 @@ function aussie_lap_register_delay_post_type() {
 }
 add_action('init', 'aussie_lap_register_delay_post_type');
 
+/**
+ * Remove Trip Manager custom Administrator capabilities on deactivation.
+ */
+function aussie_lap_remove_custom_role_capabilities() {
+
+    $admin_role = get_role('administrator');
+
+    if (!$admin_role) {
+        return;
+    }
+
+    $capability_groups = array(
+        'delay'  => 'delays',
+        'photo'  => 'photos',
+        'update' => 'updates',
+    );
+
+    foreach ($capability_groups as $singular => $plural) {
+
+        $caps = array(
+            'edit_lap_' . $singular,
+            'read_lap_' . $singular,
+            'delete_lap_' . $singular,
+            'edit_lap_' . $plural,
+            'edit_others_lap_' . $plural,
+            'publish_lap_' . $plural,
+            'read_private_lap_' . $plural,
+            'delete_lap_' . $plural,
+            'delete_private_lap_' . $plural,
+            'delete_published_lap_' . $plural,
+            'delete_others_lap_' . $plural,
+            'edit_private_lap_' . $plural,
+            'edit_published_lap_' . $plural,
+        );
+
+        foreach ($caps as $cap) {
+            $admin_role->remove_cap($cap);
+        }
+    }
+}
+
+register_deactivation_hook(
+    dirname(__FILE__) . '/trip-manager.php',
+    'aussie_lap_remove_custom_role_capabilities'
+);
+
+
 
 /**
  * Add Trip Delay details box.

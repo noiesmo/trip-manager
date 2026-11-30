@@ -1,7 +1,7 @@
 === Trip Manager ===
 Contributors: noiesmo
 Tags: trips, travel, itinerary, adventure, maps, motorcycle, cruise, road trip
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -65,13 +65,41 @@ The itinerary shortcode supports an `accordion` attribute.
 
 The plugin repository includes an itinerary CSV template and an import guide in the `resources` directory.
 
-CSV uploads are limited to 2 MB.
+Itinerary CSV uploads are limited to 2 MB.
+
+The Previous Adventures photo CSV importer has separate limits of 5 MB per file and 5,000 data rows.
 
 == External services ==
 
-Maps use Leaflet and Leaflet.markercluster, loaded from the unpkg CDN. Map tiles may use OpenStreetMap data.
+= OpenStreetMap map tiles =
 
-Facebook integration is optional and communicates with the Facebook Graph API when configured.
+Maps may request tiles from OpenStreetMap tile services when visitors view a map. The visitor's browser makes these requests, which disclose normal web request information such as the visitor's IP address.
+
+OpenStreetMap tile usage policy:
+https://operations.osmfoundation.org/policies/tiles/
+
+= OpenStreetMap Nominatim =
+
+When an administrator uses the optional geocoding feature, Trip Manager sends itinerary destination, accommodation and accommodation address search information to the Nominatim service. Returned coordinates and location information are stored in the local WordPress database for the relevant stop. Geocoding is not automatically performed for ordinary visitors.
+
+Nominatim usage policy:
+https://operations.osmfoundation.org/policies/nominatim/
+
+= Facebook Graph API =
+
+Facebook integration is optional. When an administrator tests a connection or publishes an update, Trip Manager communicates with the Facebook Graph API. Depending on the action, the Facebook Page ID, update message and configured access token are sent to Meta as part of the API request.
+
+Graph API documentation:
+https://developers.facebook.com/docs/graph-api/
+
+Meta Privacy Policy:
+https://www.facebook.com/privacy/policy/
+
+= Bundled mapping libraries =
+
+Leaflet 1.9.4 and Leaflet.markercluster 1.5.3 are bundled locally with the plugin and are not loaded from a third-party CDN.
+
+Leaflet is distributed under the BSD 2-Clause licence. Leaflet.markercluster is distributed under the MIT licence. Their licence notices are included in the plugin's assets/vendor directories.
 
 == Licence ==
 

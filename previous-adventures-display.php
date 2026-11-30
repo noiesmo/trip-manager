@@ -35,21 +35,21 @@ function lap_previous_enqueue_display_assets() {
 
     wp_enqueue_style(
         'lap-previous-leaflet',
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet/leaflet.css',
         array(),
         '1.9.4'
     );
 
     wp_enqueue_style(
         'lap-previous-markercluster',
-        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/MarkerCluster.css',
         array('lap-previous-leaflet'),
         '1.5.3'
     );
 
     wp_enqueue_style(
         'lap-previous-markercluster-default',
-        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/MarkerCluster.Default.css',
         array('lap-previous-markercluster'),
         '1.5.3'
     );
@@ -65,7 +65,7 @@ function lap_previous_enqueue_display_assets() {
 
     wp_enqueue_script(
         'lap-previous-leaflet',
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet/leaflet.js',
         array(),
         '1.9.4',
         true
@@ -73,7 +73,7 @@ function lap_previous_enqueue_display_assets() {
 
     wp_enqueue_script(
         'lap-previous-markercluster',
-        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/leaflet.markercluster.js',
         array('lap-previous-leaflet'),
         '1.5.3',
         true

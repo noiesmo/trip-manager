@@ -175,9 +175,6 @@ add_shortcode('aussie_lap_places_venues', function ($atts = array()) {
         'post_type'      => 'lap_stop',
         'post_status'    => 'publish',
         'posts_per_page' => -1,
-        'meta_key'       => '_lap_day_number',
-        'orderby'        => 'meta_value_num',
-        'order'          => 'ASC',
         'meta_query'     => array(
             array(
                 'key'     => '_lap_adventure_id',
@@ -187,6 +184,23 @@ add_shortcode('aussie_lap_places_venues', function ($atts = array()) {
             ),
         ),
     ));
+
+    // Sort stops by effective display day, falling back to the original day.
+    usort($stops, function ($a, $b) {
+        $day_a = get_post_meta($a->ID, '_lap_display_day_number', true);
+        $day_b = get_post_meta($b->ID, '_lap_display_day_number', true);
+
+        if ($day_a === '') {
+            $day_a = get_post_meta($a->ID, '_lap_day_number', true);
+        }
+        if ($day_b === '') {
+            $day_b = get_post_meta($b->ID, '_lap_day_number', true);
+        }
+
+        $comparison = (int) $day_a <=> (int) $day_b;
+
+        return $comparison !== 0 ? $comparison : ($a->ID <=> $b->ID);
+    });
 
     if (!$stops) {
         return '<p>No itinerary stops are currently available for this Adventure.</p>';
@@ -271,9 +285,20 @@ add_shortcode('aussie_lap_places_venues', function ($atts = array()) {
         foreach ($stops as $stop_index => $stop):
 
             $stop_id = $stop->ID;
-            $day = get_post_meta($stop_id, '_lap_day_number', true);
+            $day = get_post_meta($stop_id, '_lap_display_day_number', true);
+            if ($day === '') {
+                $day = get_post_meta($stop_id, '_lap_day_number', true);
+            }
+
+            $change_note = get_post_meta(
+                $stop_id,
+                '_lap_itinerary_change_note',
+                true
+            );
+
             $destination = get_post_meta($stop_id, '_lap_destination', true);
             $date = get_post_meta($stop_id, '_lap_date', true);
+            $day_type = get_post_meta($stop_id, '_lap_day_type', true);
 
             $current_destination = strtolower(trim($destination));
 
@@ -395,6 +420,10 @@ add_shortcode('aussie_lap_places_venues', function ($atts = array()) {
                         <?php echo esc_html($destination); ?>
                     </h3>
 
+                    <?php if ($day_type !== ''): ?>
+                        <span class="lap-day-type"><?php echo esc_html($day_type); ?></span>
+                    <?php endif; ?>
+
                     <?php if ($arrival_day): ?>
                         <span class="lap-continued-stay">Arrival Day</span>
                     <?php endif; ?>
@@ -407,6 +436,13 @@ add_shortcode('aussie_lap_places_venues', function ($atts = array()) {
                         <span><?php echo esc_html($date_display); ?></span>
                     <?php endif; ?>
                 </summary>
+
+                <?php if ($change_note): ?>
+                    <div class="lap-delay-notice">
+                        <strong>TRIP DELAY – DAY <?php echo esc_html($day); ?></strong>
+                        <p><?php echo esc_html($change_note); ?></p>
+                    </div>
+                <?php endif; ?>
 
                 <div class="lap-combined-day-body">
 

@@ -268,7 +268,7 @@ if (
 // Load Leaflet only on pages containing the route map.
     wp_register_style(
         'aussie-lap-leaflet',
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet/leaflet.css',
         array(),
         '1.9.4'
     );
@@ -278,7 +278,7 @@ if (
     // Load Leaflet marker clustering styles.
     wp_register_style(
         'aussie-lap-markercluster',
-        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/MarkerCluster.css',
         array('aussie-lap-leaflet'),
         '1.5.3'
     );
@@ -287,7 +287,7 @@ if (
 
     wp_register_style(
         'aussie-lap-markercluster-default',
-        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/MarkerCluster.Default.css',
         array('aussie-lap-markercluster'),
         '1.5.3'
     );
@@ -304,7 +304,7 @@ if (
 
     wp_register_script(
         'aussie-lap-leaflet',
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet/leaflet.js',
         array(),
         '1.9.4',
         true
@@ -315,7 +315,7 @@ if (
     // Load marker clustering after Leaflet.
     wp_register_script(
         'aussie-lap-markercluster',
-        'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/leaflet.markercluster.js',
         array('aussie-lap-leaflet'),
         '1.5.3',
         true
