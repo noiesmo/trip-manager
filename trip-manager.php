@@ -22,6 +22,7 @@ require_once __DIR__ . '/venues-display.php';
 require_once __DIR__ . '/places-venues-display.php';
 require_once __DIR__ . '/facebook-connection.php';
 require_once __DIR__ . '/facebook-publishing.php';
+require_once __DIR__ . '/facebook-feed.php';
 require_once __DIR__ . '/countdown-display.php';
 require_once __DIR__ . '/cruise-overview-display.php';
 require_once __DIR__ . '/previous-adventures.php';
@@ -71,6 +72,7 @@ function aussie_lap_enqueue_public_styles() {
         'aussie_lap_updates' => 'updates.css',
         'aussie_lap_venues'  => 'venues.css',
         'aussie_lap_places_venues' => 'venues.css',
+        'aussie_lap_facebook_feed' => 'facebook-feed.css',
     );
 
     foreach ($components as $shortcode => $file) {

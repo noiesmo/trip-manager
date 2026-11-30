@@ -87,7 +87,21 @@ https://operations.osmfoundation.org/policies/nominatim/
 
 = Facebook Graph API =
 
-Facebook integration is optional. When an administrator tests a connection or publishes an update, Trip Manager communicates with the Facebook Graph API. Depending on the action, the Facebook Page ID, update message and configured access token are sent to Meta as part of the API request.
+Facebook integration is optional and supports connection testing, publishing and displaying Facebook Page feeds.
+
+Display a configured feed using:
+
+[aussie_lap_facebook_feed page="feed-name"]
+
+Feed names are mapped to Adventure slugs using the AUSSIE_LAP_FACEBOOK_FEEDS array in wp-config.php.
+
+The AUSSIE_LAP_FACEBOOK_TOKENS array maps Adventure slugs to external JSON token-file paths. Each token file must contain an access_token and page_id. The Page ID must match the Facebook Page ID configured for that Adventure.
+
+Store token files outside publicly accessible website directories and protect them with appropriate file permissions. Do not commit access tokens or token files to source control.
+
+Successful feed responses are cached for 15 minutes.
+
+Trip Manager communicates with the Facebook Graph API to retrieve Page posts. Depending on the action, the Facebook Page ID and configured access token are sent to Meta as part of the API request.
 
 Graph API documentation:
 https://developers.facebook.com/docs/graph-api/

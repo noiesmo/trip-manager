@@ -303,6 +303,41 @@ Important security requirements:
 - Do not share token files with other website administrators unless they are authorised to manage the integration.
 - Review and replace tokens when they expire or are revoked.
 
+### Displaying Facebook Feeds
+
+Trip Manager can display recent posts from a configured Facebook Page on a WordPress page.
+
+Use this shortcode:
+
+`[aussie_lap_facebook_feed page="feed-name"]`
+
+The page attribute is the feed name configured in wp-config.php. It is not the Facebook Page ID or Adventure slug.
+
+Two configuration arrays are required:
+
+- AUSSIE_LAP_FACEBOOK_TOKENS maps Adventure slugs to secure JSON token-file paths.
+- AUSSIE_LAP_FACEBOOK_FEEDS maps feed names to Adventure slugs.
+
+Each Adventure must have its Facebook Page ID configured through the Facebook Connection administration screen.
+
+Each token file must contain valid JSON with these fields:
+
+- access_token
+- page_id
+
+The page_id must match the Page ID saved against the Adventure.
+
+Security requirements:
+
+- Store token files outside publicly accessible website directories.
+- Restrict file permissions so only authorised server users can read them.
+- Never put access tokens in shortcodes, page content or source control.
+- Replace tokens if they expire or are revoked.
+
+Successful feed responses are cached for 15 minutes.
+
+The feed retrieves Page posts through the Facebook Graph API. Visitors see the returned post content and supported media on the WordPress page.
+
 ### Publishing Updates
 
 The Facebook Publishing screen provides publishing options.

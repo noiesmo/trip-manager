@@ -1,0 +1,101 @@
+/* Native Facebook Feed */
+
+.aussie-lap-facebook-feed {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 24px;
+    width: 100%;
+    margin: 24px 0;
+}
+
+.aussie-lap-fb-card {
+    min-width: 0;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e2e5e9;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.aussie-lap-fb-card-header {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 18px 20px 12px;
+}
+
+.aussie-lap-fb-page-name {
+    font-weight: 700;
+    font-size: 1.05rem;
+}
+
+.aussie-lap-fb-date {
+    color: #707780;
+    font-size: 0.85rem;
+}
+
+.aussie-lap-fb-message {
+    padding: 8px 20px 18px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.aussie-lap-fb-images {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3px;
+}
+
+.aussie-lap-fb-images a {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+}
+
+.aussie-lap-fb-images a:only-child {
+    grid-column: 1 / -1;
+    aspect-ratio: 16 / 10;
+}
+
+.aussie-lap-fb-images img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.aussie-lap-fb-videos {
+    padding: 12px;
+}
+
+.aussie-lap-fb-videos video {
+    display: block;
+    width: 100%;
+    max-height: 480px;
+    border-radius: 8px;
+}
+
+.aussie-lap-fb-footer {
+    padding: 14px 20px 18px;
+    border-top: 1px solid #edf0f2;
+    font-size: 0.9rem;
+}
+
+.aussie-lap-fb-footer a {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.aussie-lap-fb-error,
+.aussie-lap-fb-empty {
+    padding: 16px;
+    border-radius: 8px;
+    background: #f5f6f7;
+}
+
+@media (max-width: 600px) {
+    .aussie-lap-facebook-feed {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+}

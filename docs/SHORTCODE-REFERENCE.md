@@ -304,3 +304,34 @@ Check that the relevant itinerary stops, Places of Interest or venues have valid
 ---
 
 For installation and configuration instructions, see the **User Guide** and **Administrator & Installation Guide** in the `docs` directory.
+
+
+## Facebook Integration
+
+### Facebook Page Feed
+
+Display recent posts from a configured Facebook Page.
+
+**Shortcode:**
+
+`[aussie_lap_facebook_feed page="feed-name"]`
+
+**Attributes:**
+
+- `page` — The configured feed name from the AUSSIE_LAP_FACEBOOK_FEEDS array in wp-config.php.
+
+**Configuration:**
+
+- AUSSIE_LAP_FACEBOOK_FEEDS maps feed names to Adventure slugs.
+- AUSSIE_LAP_FACEBOOK_TOKENS maps Adventure slugs to secure JSON token-file paths.
+- Each token file must contain an access_token and page_id.
+- The Facebook Page ID must match the Page ID configured for the Adventure.
+
+**Features:**
+
+- Displays recent Facebook Page posts.
+- Supports post text, dates, images, multiple attachments and supported video attachments.
+- Includes a link to the original Facebook post.
+- Successful feed responses are cached for 15 minutes.
+
+**Security:** Keep token files outside publicly accessible website directories. Never publish access tokens or commit token files to source control.

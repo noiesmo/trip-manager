@@ -118,17 +118,31 @@ See the User Guide and Administrator & Installation Guide for the required CSV f
 
 ## Facebook Integration
 
-Facebook integration is optional.
+Facebook integration is optional and includes connection testing, publishing and displaying Facebook Page feeds.
 
-The plugin includes Facebook connection testing and publishing functionality. Connections are configured for individual Adventures.
+### Facebook Feeds
+
+Display a configured Facebook Page feed using:
+
+`[aussie_lap_facebook_feed page="feed-name"]`
+
+Feeds are configured in `wp-config.php` using the `AUSSIE_LAP_FACEBOOK_FEEDS` array. Each feed name maps to an Adventure slug.
+
+The `AUSSIE_LAP_FACEBOOK_TOKENS` array maps Adventure slugs to secure JSON token-file paths. Each token file must contain an `access_token` and `page_id`. The Page ID must match the Facebook Page ID configured for that Adventure.
+
+Store token files outside publicly accessible website directories and protect them with appropriate file permissions. Never commit token files or access tokens to source control.
+
+Successful feed responses are cached for 15 minutes.
+
+### Facebook Connection and Publishing
+
+The plugin also includes Facebook connection testing and publishing functionality. Connections are configured for individual Adventures.
 
 A Facebook Page and appropriately configured access credentials are required. Facebook permissions and API requirements are controlled by Meta and may change.
 
-Access tokens are stored in external JSON token files configured through `wp-config.php`. Token files should be protected and kept outside publicly accessible website directories.
-
 The plugin communicates with the Facebook Graph API.
 
-See the Administrator & Installation Guide for configuration and security information.
+See the Administrator & Installation Guide and Shortcode Reference for further details.
 
 ## Maps and External Services
 
