@@ -380,20 +380,12 @@ aussie_lap_sort_venues_by_route($posts);
         }
 
         $venues[] = array(
-            'title'   => html_entity_decode(
-                get_the_title($venue),
-                ENT_QUOTES | ENT_HTML5,
-                'UTF-8'
-            ),
-            'type'    => html_entity_decode(
-                get_post_meta(
+            'title'   => aussie_lap_decode_map_text(get_the_title($venue)),
+            'type'    => aussie_lap_decode_map_text(get_post_meta(
                     $venue->ID,
                     '_lap_venue_type',
                     true
-                ),
-                ENT_QUOTES | ENT_HTML5,
-                'UTF-8'
-            ),
+                )),
             'lat'     => (float) $latitude,
             'lon'     => (float) $longitude,
             'card_id' => 'lap-venue-' . $venue->ID
@@ -432,10 +424,10 @@ function aussie_lap_get_public_places($adventure_id) {
         }
 
         $places[] = array(
-            'title'    => get_the_title($post->ID),
-            'category' => get_post_meta($post->ID, '_lap_poi_category', true),
-            'address'  => get_post_meta($post->ID, '_lap_poi_address', true),
-            'access'   => get_post_meta($post->ID, '_lap_poi_access', true),
+            'title'    => aussie_lap_decode_map_text(get_the_title($post->ID)),
+            'category' => aussie_lap_decode_map_text(get_post_meta($post->ID, '_lap_poi_category', true)),
+            'address'  => aussie_lap_decode_map_text(get_post_meta($post->ID, '_lap_poi_address', true)),
+            'access'   => aussie_lap_decode_map_text(get_post_meta($post->ID, '_lap_poi_access', true)),
             'lat'      => (float) $lat,
             'lon'      => (float) $lon,
             'card_id'  => 'lap-place-' . $post->ID

@@ -12,6 +12,19 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+/**
+ * Decode HTML entities in text supplied to map popups.
+ */
+if (!function_exists('aussie_lap_decode_map_text')) {
+    function aussie_lap_decode_map_text($value) {
+        return html_entity_decode(
+            (string) $value,
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8'
+        );
+    }
+}
+
 require_once __DIR__ . '/route-map.php';
 require_once __DIR__ . '/places-display.php';
 require_once __DIR__ . '/itinerary-display.php';

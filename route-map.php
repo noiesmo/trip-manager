@@ -129,14 +129,6 @@ add_action('wp_enqueue_scripts', function () {
         true
     ) ? ($trip_details['distance_unit'] ?? 'km') : 'km';
 
-    $decode_map_text = static function ($value) {
-        return html_entity_decode(
-            (string) $value,
-            ENT_QUOTES | ENT_HTML5,
-            'UTF-8'
-        );
-    };
-
     $route = array();
 
 // Add the optional Adventure starting location before Day 1.
@@ -210,10 +202,10 @@ if (
             );
         }
 
-        $raw_accommodation = $decode_map_text(get_post_meta(
+        $raw_accommodation = aussie_lap_decode_map_text(get_post_meta(
             $stop->ID, '_lap_accommodation', true
         ));
-        $raw_accommodation_type = $decode_map_text(get_post_meta(
+        $raw_accommodation_type = aussie_lap_decode_map_text(get_post_meta(
             $stop->ID, '_lap_accommodation_type', true
         ));
 
@@ -230,9 +222,9 @@ if (
         $route[] = array(
             'day' => (int) $display_day,
             'original_day' => (int) $original_day,
-            'delay_note' => $decode_map_text($change_note),
+            'delay_note' => aussie_lap_decode_map_text($change_note),
             'date' => $date,
-            'destination' => $decode_map_text(get_post_meta(
+            'destination' => aussie_lap_decode_map_text(get_post_meta(
                 $stop->ID, '_lap_destination', true
             )),
             'accommodation' => $accommodation_display,
@@ -296,11 +288,11 @@ if (
         }
 
         $pois[] = array(
-            'title' => $decode_map_text($poi->post_title),
-            'category' => $decode_map_text(get_post_meta($poi->ID, '_lap_poi_category', true)),
-            'address' => $decode_map_text(get_post_meta($poi->ID, '_lap_poi_address', true)),
+            'title' => aussie_lap_decode_map_text($poi->post_title),
+            'category' => aussie_lap_decode_map_text(get_post_meta($poi->ID, '_lap_poi_category', true)),
+            'address' => aussie_lap_decode_map_text(get_post_meta($poi->ID, '_lap_poi_address', true)),
             'google_link' => get_post_meta($poi->ID, '_lap_poi_google_link', true),
-            'access' => $decode_map_text(get_post_meta($poi->ID, '_lap_poi_access', true)),
+            'access' => aussie_lap_decode_map_text(get_post_meta($poi->ID, '_lap_poi_access', true)),
             'lat' => (float) $latitude,
             'lon' => (float) $longitude
         );
