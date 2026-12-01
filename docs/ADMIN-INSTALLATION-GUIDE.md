@@ -11,6 +11,7 @@ Trip Manager runs as a WordPress plugin.
 Before installation:
 
 - Ensure WordPress and PHP are running on supported versions.
+- Ensure the PHP **SimpleXML** and **DOM** extensions are enabled. These are required to validate uploaded GPX files.
 - Ensure the web server can read the plugin files.
 - Ensure WordPress can write to its normal uploads and temporary directories where required.
 - Back up the WordPress database and website files before installing or updating the plugin.
@@ -88,6 +89,7 @@ Configure the Adventure details, including the following where applicable:
 | Currency | Currency used for displaying costs |
 | Distance unit | Kilometres or miles |
 | Track distance | Adventure distance tracking setting |
+| Enable GPX Tracks & Activities | Enables optional GPX track display and management for this Adventure |
 | Page associations | WordPress pages used for the Adventure's sections |
 
 Available currency choices include AUD, USD, EUR, GBP, NZD, CAD, CHF and JPY.
@@ -270,6 +272,61 @@ Valid ranges are:
 
 Incorrect or missing coordinates can prevent locations from appearing in their expected map positions.
 
+### GPX Tracks & Activities
+
+Trip Manager supports optional GPX tracks and activity routes for Road Adventures, Cruises and Standard Itineraries.
+
+#### Enabling GPX support
+
+1. Open **Adventures** and edit the required Adventure.
+2. Locate the Adventure Details settings.
+3. Enable **Enable GPX Tracks & Activities**.
+4. Save or update the Adventure.
+
+GPX support is disabled by default for existing Adventures. Enabling it is an individual Adventure setting and does not change the map behaviour of other Adventures.
+
+#### Assigning GPX files
+
+GPX files can be assigned at three levels:
+
+- **Adventure:** tracks associated with the overall Adventure.
+- **Itinerary Stop:** tracks associated with a particular day or destination.
+- **Place of Interest:** tracks associated with a place or cruise excursion.
+
+Use the **Select GPX Tracks** button in the relevant editor to choose files from the WordPress Media Library or upload new files. Multiple GPX files can be assigned.
+
+Save or update the relevant Adventure, itinerary stop or Place of Interest after making changes.
+
+For cruise excursions, associate the excursion with its relevant itinerary stop as usual. GPX tracks assigned to the excursion can then be displayed with that activity.
+
+#### GPX file requirements
+
+Uploaded GPX files are validated before WordPress processes the upload.
+
+- Maximum file size: **20 MB**.
+- The file must contain valid GPX XML.
+- GPX 1.0 and GPX 1.1 formats are supported.
+- The document must contain at least one track or route.
+- The PHP SimpleXML and DOM extensions must be available.
+
+Files that do not meet these requirements are rejected with an upload error.
+
+#### How GPX tracks are displayed
+
+When GPX support is enabled and tracks have been assigned, the relevant map and itinerary displays can show:
+
+- Multiple tracks using distinct colours.
+- Start and finish markers.
+- An activity list below the map.
+- Track distance and elevation information where available.
+- Links from itinerary days and cruise excursions to their associated tracks.
+
+The **View on Map** action takes visitors to the map, highlights the selected track and adjusts the map view to show its extent.
+
+GPX tracks supplement the existing itinerary and map information. Assigning a GPX file does not create another itinerary stop or day.
+
+The GPX display uses the locally bundled Leaflet-GPX library. It does not require a separate GPX mapping library to be loaded from a third-party JavaScript CDN. Map backgrounds still use the configured external map tile provider described above.
+
 ## 8. Facebook Integration
 
 Facebook integration is optional.
@@ -383,6 +440,16 @@ Facebook publishing requires administrator-level permissions.
 - Check that the browser can reach the configured map tile provider.
 - Check browser developer tools for JavaScript or network errors.
 - Confirm that the map page contains the correct shortcode.
+
+### GPX tracks are not displaying
+
+- Edit the Adventure and confirm **Enable GPX Tracks & Activities** is enabled.
+- Confirm that the GPX file is assigned to the intended Adventure, itinerary stop or Place of Interest.
+- Confirm that the relevant item has been saved or updated after assigning the file.
+- Check that the file is no larger than 20 MB and contains valid GPX 1.0 or GPX 1.1 data.
+- Confirm that the GPX file contains at least one track or route.
+- Check that the PHP SimpleXML and DOM extensions are enabled.
+- Check the browser developer console for JavaScript errors.
 
 ### Facebook connection fails
 

@@ -116,7 +116,32 @@ Displays the itinerary for an Adventure.
 
 `[aussie_lap_itinerary adventure="107" accordion="true"]`
 
-### 2.5 Adventure Countdowns
+### 2.5 GPX Tracks & Activities
+
+GPX Tracks & Activities is integrated into the existing map, itinerary and cruise displays. It does not use a separate shortcode.
+
+To display GPX tracks for an Adventure:
+
+1. Edit the Adventure in WordPress.
+2. Enable **Enable GPX Tracks & Activities** in the Adventure Details.
+3. Assign GPX files to the Adventure, relevant itinerary stops or Places of Interest (including cruise excursions).
+4. Make sure the page uses the appropriate existing shortcode for the content you want to display.
+
+The existing shortcodes that can display GPX information include:
+
+- `[aussie_lap_route_map]` — displays the map and its assigned GPX tracks.
+- `[aussie_lap_itinerary]` — displays itinerary activities and links to their associated GPX tracks.
+- `[aussie_lap_cruise_overview]` — supports GPX tracks assigned to cruise excursions.
+
+Each shortcode accepts the normal `adventure` parameter described in this reference. No additional GPX shortcode parameter is required.
+
+GPX tracks can be assigned at Adventure, Itinerary Stop and Place of Interest level. Multiple files can be assigned. The display can include distinct track colours, start and finish markers, track distance and elevation where available, and a **View on Map** action that highlights the selected track.
+
+GPX support is disabled by default for existing Adventures. Enable it separately for each Adventure where GPX tracks are required.
+
+Uploaded GPX files must be valid GPX 1.0 or GPX 1.1 XML, contain at least one track or route, and be no larger than 20 MB.
+
+### 2.6 Adventure Countdowns
 
 **Shortcode:**
 
@@ -142,7 +167,7 @@ Display a countdown for one Adventure:
 
 The countdown shortcode uses a numeric Adventure ID rather than the general ID-or-slug selection rule.
 
-### 2.6 Adventure Gallery
+### 2.7 Adventure Gallery
 
 **Shortcode:**
 
@@ -171,7 +196,7 @@ When `stop_id` is omitted, the gallery can display media across the Adventure's 
 
 A stop ID must belong to the selected Adventure. An invalid stop or a stop belonging to another Adventure will not return that stop's gallery.
 
-### 2.7 Previous Adventures
+### 2.8 Previous Adventures
 
 **Shortcode:**
 
@@ -191,7 +216,7 @@ Displays a Previous Adventure gallery.
 
 The `trip` parameter is required. It identifies a Previous Adventure rather than a current Adventure.
 
-### 2.8 Places of Interest
+### 2.9 Places of Interest
 
 **Shortcode:**
 
@@ -211,7 +236,7 @@ Displays Places of Interest associated with an Adventure.
 
 `[aussie_lap_places adventure="107"]`
 
-### 2.9 Combined Places and Venues
+### 2.10 Combined Places and Venues
 
 **Shortcode:**
 
@@ -233,7 +258,7 @@ Displays Places of Interest and Food & Drink Venues together.
 
 This shortcode is useful when you want visitors to explore places and venues together on one page.
 
-### 2.10 Trip Updates
+### 2.11 Trip Updates
 
 **Shortcode:**
 
@@ -300,6 +325,14 @@ Specify the intended Adventure explicitly using its ID or slug.
 ### A map is empty
 
 Check that the relevant itinerary stops, Places of Interest or venues have valid GPS coordinates, as appropriate.
+
+### GPX tracks or activities are missing
+
+- Edit the Adventure and confirm **Enable GPX Tracks & Activities** is enabled.
+- Confirm that GPX files are assigned to the intended Adventure, itinerary stop or Place of Interest.
+- Confirm that the relevant Adventure, stop or Place of Interest has been saved or updated.
+- Check that the page uses the appropriate existing route map, itinerary or cruise overview shortcode.
+- Confirm that each GPX file is no larger than 20 MB and contains valid GPX 1.0 or GPX 1.1 data with at least one track or route.
 
 ---
 

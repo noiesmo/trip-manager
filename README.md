@@ -15,6 +15,9 @@ The plugin supports multiple Adventures within one WordPress installation.
 - Set starting locations and GPS coordinates.
 - Build itineraries with stops, distances and accommodation information.
 - Display interactive route maps.
+- Upload and manage optional GPX tracks for Adventures, itinerary stops and cruise excursions.
+- Display multiple GPX tracks with distinct colours, start and finish markers, and track information.
+- Show GPX activity links within itinerary days and cruise excursions, with View on Map navigation.
 - Manage Places of Interest.
 - Manage Food & Drink Venues.
 - Display combined Places and Venues maps.
@@ -28,11 +31,12 @@ The plugin supports multiple Adventures within one WordPress installation.
 
 ## Documentation
 
-Three guides are included in the `docs` directory:
+Four guides are included in the `docs` directory:
 
 | Document | Description |
 |---|---|
-| [User Guide](docs/USER-GUIDE.md) | Creating Adventures, managing itineraries, media, maps and updates, and using CSV imports. |
+| [User Guide](docs/USER-GUIDE.md) | Creating Adventures, managing itineraries, media, maps, GPX tracks, updates and CSV imports. |
+| [GPX Tracks Guide](docs/GPX-TRACKS-GUIDE.md) | Uploading, assigning and displaying GPX tracks and activities. |
 | [Shortcode Reference](docs/SHORTCODE-REFERENCE.md) | All registered shortcodes, their parameters and examples. |
 | [Administrator & Installation Guide](docs/ADMIN-INSTALLATION-GUIDE.md) | Installation, configuration, permissions, integrations, security and maintenance. |
 
@@ -116,6 +120,14 @@ The images must already exist in the Media Library. The importer does not upload
 
 See the User Guide and Administrator & Installation Guide for the required CSV formats and further details.
 
+## GPX Tracks & Activities
+
+Trip Manager supports optional GPX track uploads for Road Adventures, Cruises and Standard Itineraries. GPX display is controlled independently for each Adventure and is disabled by default for existing Adventures.
+
+GPX files can be assigned to an Adventure, an individual itinerary stop, or a cruise excursion. When enabled, tracks are displayed on the route map using distinct colours, with start and finish markers. A GPX Tracks & Activities list provides the track name and available distance and elevation information. Where a track is associated with an itinerary day or cruise excursion, visitors can open it using the activity link. The View on Map action returns to the map, highlights the selected track and zooms to its extent.
+
+The maximum accepted GPX file size is 20 MB. Files must contain at least one valid GPX track or route. See the [GPX Tracks Guide](docs/GPX-TRACKS-GUIDE.md) for setup and usage instructions.
+
 ## Facebook Integration
 
 Facebook integration is optional and includes connection testing, publishing and displaying Facebook Page feeds.
@@ -152,13 +164,15 @@ Trip Manager bundles the following mapping libraries locally. They are not loade
 
 - Leaflet 1.9.4 — https://leafletjs.com/
 - Leaflet.markercluster 1.5.3 — https://github.com/Leaflet/Leaflet.markercluster
+- Leaflet-GPX — GPX track display and track information.
 
 Their licence notices are included in:
 
 - `assets/vendor/leaflet/LICENSE`
 - `assets/vendor/leaflet.markercluster/LICENSE`
+- `assets/vendor/leaflet-gpx/LICENSE`
 
-Leaflet is distributed under the BSD 2-Clause licence. Leaflet.markercluster is distributed under the MIT licence.
+Leaflet is distributed under the BSD 2-Clause licence. Leaflet.markercluster is distributed under the MIT licence. Leaflet-GPX is distributed under a BSD 2-Clause-style licence; its original copyright and licence notice is retained in the bundled licence file.
 
 ### OpenStreetMap Map Tiles
 

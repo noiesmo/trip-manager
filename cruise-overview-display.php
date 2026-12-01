@@ -557,6 +557,41 @@ add_shortcode('aussie_lap_cruise_overview', function ($atts = array()) {
 
                                             <?php endif; ?>
 
+
+                                        <?php
+                                        // Display GPX activities attached to this cruise excursion.
+                                        if (
+                                            !empty($trip_details['enable_gpx_tracks']) &&
+                                            function_exists('aussie_lap_sanitize_gpx_attachment_ids')
+                                        ):
+                                            $excursion_gpx_ids = aussie_lap_sanitize_gpx_attachment_ids(
+                                                get_post_meta($poi->ID, '_aussie_lap_poi_gpx_ids', true)
+                                            );
+                                        ?>
+
+                                            <?php if (!empty($excursion_gpx_ids)): ?>
+                                                <div class="lap-day-gpx-activities">
+                                                    <h4>Tracks &amp; Activities</h4>
+
+                                                    <?php foreach ($excursion_gpx_ids as $gpx_id): ?>
+                                                        <?php
+                                                        $gpx_title = get_the_title($gpx_id);
+                                                        $gpx_key = sanitize_key('excursion-' . $poi->ID . '-' . $gpx_id);
+                                                        ?>
+                                                        <p>
+                                                            <button
+                                                                type="button"
+                                                                class="aussie-lap-gpx-view-button"
+                                                                data-gpx-track-key="<?php echo esc_attr($gpx_key); ?>">
+                                                                View <?php echo esc_html($gpx_title ?: 'GPX Activity'); ?> on Map
+                                                            </button>
+                                                        </p>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            <?php endif; ?>
+
+                                        <?php endif; ?>
+
                                         </div>
 
                                     </article>

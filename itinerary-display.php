@@ -74,7 +74,7 @@ add_shortcode('aussie_lap_itinerary', function ($atts = array()) {
 
     <?php
     $trip_details = function_exists('aussie_lap_get_trip_details')
-        ? aussie_lap_get_trip_details()
+        ? aussie_lap_get_trip_details($adventure_id)
         : array();
 
     $distance_unit = in_array(
@@ -326,6 +326,41 @@ $day_type_labels = array(
 
                 <?php endif; ?>
 
+
+
+                <?php
+                // Display GPX activities attached to this itinerary day.
+                if (
+                    !empty($trip_details['enable_gpx_tracks']) &&
+                    function_exists('aussie_lap_sanitize_gpx_attachment_ids')
+                ):
+                    $stop_gpx_ids = aussie_lap_sanitize_gpx_attachment_ids(
+                        get_post_meta($id, '_aussie_lap_stop_gpx_ids', true)
+                    );
+                ?>
+
+                    <?php if (!empty($stop_gpx_ids)): ?>
+                        <div class="lap-day-gpx-activities">
+                            <h4>Tracks &amp; Activities</h4>
+
+                            <?php foreach ($stop_gpx_ids as $gpx_id): ?>
+                                <?php
+                                $gpx_title = get_the_title($gpx_id);
+                                $gpx_key = sanitize_key('stop-' . $id . '-' . $gpx_id);
+                                ?>
+                                <p>
+                                    <button
+                                        type="button"
+                                        class="aussie-lap-gpx-view-button"
+                                        data-gpx-track-key="<?php echo esc_attr($gpx_key); ?>">
+                                        View <?php echo esc_html($gpx_title ?: 'GPX Activity'); ?> on Map
+                                    </button>
+                                </p>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+
+                <?php endif; ?>
 
             </div>
 

@@ -11,13 +11,17 @@ A flexible WordPress trip management system for adventures of all kinds.
 
 Trip Manager helps you organise, manage and share trips and adventures through your WordPress website.
 
-Originally developed for a motorcycle journey around Australia, the plugin has grown to support different types of adventures, including motorcycle trips, road trips and cruises.
+Originally developed for a motorcycle journey around Australia, the plugin has grown into a flexible trip management system supporting motorcycle trips, road trips, cruises and other types of adventures.
 
 Features include:
 
 * Multiple Adventure management.
 * Configurable Adventure details and starting locations.
 * Itineraries and interactive route maps.
+* Optional GPX track management for Road Adventures, Cruises and Standard Itineraries.
+* Multiple coloured GPX tracks with start and finish markers.
+* GPX activity links within itinerary days and cruise excursions.
+* Track distance and elevation information where available, with View on Map navigation.
 * Places and Points of Interest.
 * Venue and food and drink management.
 * Combined Places and Venues maps.
@@ -27,6 +31,8 @@ Features include:
 * Previous Adventures and media.
 * CSV itinerary importing with validation and preview.
 * Optional Facebook connection and publishing.
+
+GPX support is enabled separately for each Adventure and is disabled by default for existing Adventures. GPX files can be assigned to an Adventure, an itinerary stop or a cruise excursion. The maximum accepted GPX file size is 20 MB. Files must contain at least one valid GPX track or route.
 
 The plugin retains its original internal identifiers and shortcode names for compatibility.
 
@@ -60,6 +66,12 @@ Example:
 [aussie_lap_route_map adventure="105"]
 
 The itinerary shortcode supports an `accordion` attribute.
+
+== GPX Tracks & Activities ==
+
+When GPX support is enabled for an Adventure, its assigned tracks are displayed on the route map. Visitors can see the available tracks in the GPX Tracks & Activities list, including track names and available distance and elevation information.
+
+Tracks associated with itinerary stops or cruise excursions can also be opened from their corresponding itinerary or excursion details. View on Map returns to the map, highlights the selected track and zooms to its extent.
 
 == CSV resources ==
 
@@ -111,9 +123,9 @@ https://www.facebook.com/privacy/policy/
 
 = Bundled mapping libraries =
 
-Leaflet 1.9.4 and Leaflet.markercluster 1.5.3 are bundled locally with the plugin and are not loaded from a third-party CDN.
+Leaflet 1.9.4, Leaflet.markercluster 1.5.3 and Leaflet-GPX are bundled locally with the plugin and are not loaded from a third-party CDN.
 
-Leaflet is distributed under the BSD 2-Clause licence. Leaflet.markercluster is distributed under the MIT licence. Their licence notices are included in the plugin's assets/vendor directories.
+Leaflet is distributed under the BSD 2-Clause licence. Leaflet.markercluster is distributed under the MIT licence. Leaflet-GPX includes its original BSD-style licence and copyright notice. Licence notices are included in the plugin's assets/vendor directories.
 
 == Licence ==
 
