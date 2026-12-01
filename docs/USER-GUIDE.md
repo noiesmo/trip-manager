@@ -80,6 +80,45 @@ Trip Manager uses GPS coordinates to display itinerary stops, Places of Interest
 
 Check that latitude and longitude values are valid when entering location information. Latitude ranges from -90 to 90, and longitude ranges from -180 to 180.
 
+#### GPX Tracks & Activities
+
+Trip Manager can display GPX tracks alongside the existing route map. GPX support is available for Road Adventures, Cruises and Standard Itineraries.
+
+GPX tracks are optional and are enabled separately for each Adventure. Existing Adventures have GPX display disabled by default, so their existing maps are not changed unless you enable the feature.
+
+**Enable GPX support**
+
+1. Open the relevant Adventure in the WordPress dashboard.
+2. Find the Adventure Details settings.
+3. Enable **Enable GPX Tracks & Activities**.
+4. Save or update the Adventure.
+
+**Assigning GPX files**
+
+GPX files can be assigned in three places:
+
+- **Adventure:** Assign tracks to the Adventure itself when they apply to the overall trip rather than one particular day or excursion.
+- **Itinerary Stop:** Edit the relevant itinerary stop and use its GPX track selection control to select one or more tracks for that day.
+- **Cruise Excursion:** Edit the relevant Place of Interest or excursion and select its GPX track or tracks. The excursion should be associated with the appropriate itinerary stop.
+
+Use the GPX selection control to choose existing GPX files from the WordPress Media Library or upload files through the media selector. Save or update the relevant Adventure, stop or excursion after making your selections.
+
+The maximum accepted GPX file size is 20 MB. A file must contain at least one valid GPX track or route. Invalid or unsupported GPX files will not be accepted.
+
+**What visitors see**
+
+When GPX support is enabled and tracks have been assigned:
+
+- Tracks appear on the route map using distinct colours.
+- Start and finish markers identify the ends of each track.
+- A **GPX Tracks & Activities** list appears below the map.
+- The list displays the track name and available distance and elevation information.
+- Tracks associated with itinerary stops or cruise excursions can also be opened from the corresponding day or excursion details.
+
+Visitors can select **View on Map** to return to the map, highlight the selected track and zoom to its extent.
+
+GPX tracks supplement the existing itinerary and map information. Assigning a GPX track does not create an additional itinerary stop or day.
+
 ## 3. Previous Adventures
 
 Previous Adventures allow you to publish galleries from completed trips independently of your current Adventures.
@@ -225,6 +264,15 @@ Facebook integration is optional. Trip Manager's core itinerary, map, gallery an
 - Check that the page contains the appropriate Trip Manager shortcode.
 - Check the browser console for JavaScript errors.
 - Ensure the website can load its map tile provider.
+
+### GPX tracks are not displaying
+
+- Confirm that **Enable GPX Tracks & Activities** is enabled in the relevant Adventure's Details.
+- Check that the GPX file is assigned to the intended Adventure, itinerary stop or cruise excursion.
+- Save or update the Adventure, stop or excursion after changing its GPX selections.
+- Confirm that the file is a valid GPX track or route and is no larger than 20 MB.
+- Check that the page uses the appropriate route map, itinerary or cruise overview shortcode.
+- Check the browser console for JavaScript errors if the map loads but the GPX track does not appear.
 
 ### Itinerary locations are missing
 

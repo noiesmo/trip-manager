@@ -40,6 +40,7 @@ require_once __DIR__ . '/countdown-display.php';
 require_once __DIR__ . '/cruise-overview-display.php';
 require_once __DIR__ . '/previous-adventures.php';
 require_once __DIR__ . '/previous-adventures-display.php';
+require_once __DIR__ . '/gpx-manager.php';
 
 /**
  * Load public-facing Trip Manager stylesheets only where needed.
@@ -384,8 +385,17 @@ function aussie_lap_manager_dashboard() {
 	        'aussie_lap_adventure_details_nonce'
 	    );
 
-	    $defaults = array(
+	    // Choose a default map type for this Adventure.
+            $adventure_slug = get_post_field('post_name', $post->ID);
+            $default_map_type = in_array(
+                $adventure_slug,
+                array('mediterranean-cruise', 'pacific-cruise'),
+                true
+            ) ? 'cruise' : 'road';
+
+            $defaults = array(
 		    'trip_title'              => get_the_title($post->ID),
+                    'map_type'                => $default_map_type,
 		    'activity_singular'       => 'travel day',
 		    'activity_plural'         => 'travel days',
 		    'trip_description'        => 'adventure',
@@ -403,6 +413,8 @@ function aussie_lap_manager_dashboard() {
 		    'starting_location_name'      => '',
 		    'starting_location_latitude'  => '',
 		    'starting_location_longitude' => '',
+		    'adventure_gpx_ids'       => array(),
+                    'enable_gpx_tracks'       => 0,
 		    'countdown_date'          => '',
 		    'countdown_time'          => '',
 		);
@@ -451,6 +463,29 @@ function aussie_lap_manager_dashboard() {
 	        </tr>
 
 	        <tr>
+
+	            <th><label for="map_type">Map Type</label></th>
+
+	            <td>
+
+	                <select id="map_type" name="map_type">
+
+	                    <option value="road" <?php selected($details['map_type'], 'road'); ?>>Road Adventure</option>
+
+	                    <option value="cruise" <?php selected($details['map_type'], 'cruise'); ?>>Cruise</option>
+
+	                    <option value="standard" <?php selected($details['map_type'], 'standard'); ?>>Standard Itinerary</option>
+
+	                </select>
+
+	                <p class="description">Controls the map features available for this Adventure. GPX activities can be used independently of the map type.</p>
+
+	            </td>
+
+	        </tr>
+
+
+	        <tr>
 	            <th><label for="trip_website_url">Adventure Website URL</label></th>
 	            <td>
 	                <input type="url" id="trip_website_url" name="trip_website_url"
@@ -490,6 +525,56 @@ function aussie_lap_manager_dashboard() {
                         id="starting_location_longitude"
                         name="starting_location_longitude"
                         value="<?php echo esc_attr($details['starting_location_longitude']); ?>">
+                </td>
+            </tr>
+
+            <tr>
+                <th><label for="enable_gpx_tracks">Enable GPX Tracks & Activities</label></th>
+                <td>
+                    <input type="hidden" name="enable_gpx_tracks_present" value="1">
+                    <label>
+                        <input type="checkbox" id="enable_gpx_tracks"
+                            name="enable_gpx_tracks" value="1"
+                            <?php checked(!empty($details['enable_gpx_tracks'])); ?>>
+                        Enable GPX tracks and activities on this Adventure's maps.
+                    </label>
+                </td>
+            </tr>
+
+            <tr>
+                <th><label>Adventure GPX Tracks & Activities</label></th>
+                <td>
+                    <div class="aussie-lap-gpx-selector" data-gpx-selector="adventure">
+                        <input type="hidden" name="adventure_gpx_present" value="1">
+                        <?php
+                        $adventure_gpx_ids = aussie_lap_sanitize_gpx_attachment_ids(
+                            $details['adventure_gpx_ids'] ?? array()
+                        );
+
+                        foreach ($adventure_gpx_ids as $gpx_id) :
+                            $gpx_file = get_attached_file($gpx_id);
+                            $gpx_name = $gpx_file ? basename($gpx_file) : get_the_title($gpx_id);
+                        ?>
+                            <div class="aussie-lap-gpx-item">
+                                <input type="hidden" name="adventure_gpx_ids[]"
+                                    value="<?php echo esc_attr($gpx_id); ?>">
+                                <span><?php echo esc_html($gpx_name); ?></span>
+                                <button type="button" class="button-link-delete aussie-lap-gpx-remove">
+                                    Remove
+                                </button>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <button type="button" class="button aussie-lap-gpx-select"
+                        data-gpx-target="adventure">
+                        Select GPX Tracks
+                    </button>
+
+                    <p class="description">
+                        Select one or more GPX files covering the whole Adventure.
+                        Individual activity tracks can be attached to their itinerary stops.
+                    </p>
                 </td>
             </tr>
 
@@ -717,7 +802,13 @@ function aussie_lap_manager_dashboard() {
 	        return;
 	    }
 
-	    $details = array();
+	    $existing_adventure_details = get_post_meta(
+            $post_id,
+            '_aussie_lap_adventure_details',
+            true
+        );
+
+        $details = array();
 
 	    $text_fields = array(
 		'trip_title',
@@ -732,7 +823,33 @@ function aussie_lap_manager_dashboard() {
 	            : '';
 	    }
 
-	    $details['trip_website_url'] = isset($_POST['trip_website_url'])
+	    // Save the selected Adventure Map Type.
+            $allowed_map_types = array('road', 'cruise', 'standard');
+
+            $submitted_map_type = isset($_POST['map_type']) && is_scalar($_POST['map_type'])
+                ? sanitize_key(wp_unslash($_POST['map_type']))
+                : '';
+
+            $existing_map_type = is_array($existing_adventure_details)
+                ? ($existing_adventure_details['map_type'] ?? '')
+                : '';
+
+            $adventure_slug = get_post_field('post_name', $post_id);
+            $default_map_type = in_array(
+                $adventure_slug,
+                array('mediterranean-cruise', 'pacific-cruise'),
+                true
+            ) ? 'cruise' : 'road';
+
+            if (in_array($submitted_map_type, $allowed_map_types, true)) {
+                $details['map_type'] = $submitted_map_type;
+            } elseif (in_array($existing_map_type, $allowed_map_types, true)) {
+                $details['map_type'] = $existing_map_type;
+            } else {
+                $details['map_type'] = $default_map_type;
+            }
+
+            $details['trip_website_url'] = isset($_POST['trip_website_url'])
 	        ? esc_url_raw(wp_unslash($_POST['trip_website_url']))
 	        : '';
 
@@ -841,7 +958,35 @@ function aussie_lap_manager_dashboard() {
 		    ? $countdown_time
 		    : '';
 
-	    update_post_meta(
+	    // Save the GPX display setting. Existing Adventures default to disabled.
+            if (isset($_POST['enable_gpx_tracks_present'])) {
+                $details['enable_gpx_tracks'] =
+                    !empty($_POST['enable_gpx_tracks']) ? 1 : 0;
+            } else {
+                $details['enable_gpx_tracks'] = (
+                    is_array($existing_adventure_details)
+                    && !empty($existing_adventure_details['enable_gpx_tracks'])
+                ) ? 1 : 0;
+            }
+
+            // Save whole-adventure GPX attachments.
+            if (isset($_POST['adventure_gpx_present'])) {
+                $submitted_gpx_ids = isset($_POST['adventure_gpx_ids'])
+                    ? wp_unslash($_POST['adventure_gpx_ids'])
+                    : array();
+
+                $details['adventure_gpx_ids'] =
+                    aussie_lap_sanitize_gpx_attachment_ids($submitted_gpx_ids);
+            } else {
+                $existing_gpx_ids = is_array($existing_adventure_details)
+                    ? ($existing_adventure_details['adventure_gpx_ids'] ?? array())
+                    : array();
+
+                $details['adventure_gpx_ids'] =
+                    aussie_lap_sanitize_gpx_attachment_ids($existing_gpx_ids);
+            }
+
+            update_post_meta(
 	        $post_id,
 	        '_aussie_lap_adventure_details',
 	        $details

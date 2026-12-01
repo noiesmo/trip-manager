@@ -98,3 +98,84 @@
         height: 420px;
     }
 }
+
+/* =========================================================
+   GPX Tracks & Activities
+   ========================================================= */
+
+.aussie-lap-gpx-activity-list {
+    margin: 24px 0;
+    padding: 20px;
+    border: 1px solid #d9e1e8;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.aussie-lap-gpx-activity-list[hidden] {
+    display: none;
+}
+
+.aussie-lap-gpx-activity-list h2 {
+    margin: 0 0 16px;
+}
+
+.aussie-lap-gpx-activity-items {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+}
+
+.aussie-lap-gpx-activity-card {
+    padding: 15px;
+    border: 1px solid #e0e6eb;
+    border-radius: 8px;
+    background: #f8fafb;
+}
+
+.aussie-lap-gpx-activity-card h3 {
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+}
+
+.aussie-lap-gpx-activity-card p {
+    margin: 5px 0;
+    font-size: 0.9rem;
+}
+
+.aussie-lap-gpx-activity-card button,
+.aussie-lap-gpx-view-button {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 5px;
+    background: #2471a3;
+    color: #fff;
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.aussie-lap-gpx-activity-card button:hover,
+.aussie-lap-gpx-view-button:hover {
+    background: #18577f;
+    color: #fff;
+}
+
+.aussie-lap-gpx-activity-card button:focus-visible,
+.aussie-lap-gpx-view-button:focus-visible {
+    outline: 3px solid #f39c12;
+    outline-offset: 3px;
+}
+
+
+
+@media (max-width: 600px) {
+    .aussie-lap-gpx-activity-list {
+        padding: 14px;
+    }
+
+    .aussie-lap-gpx-activity-items {
+        grid-template-columns: 1fr;
+    }
+}

@@ -44,6 +44,15 @@ add_action('wp_enqueue_scripts', function () {
         true
     );
 
+    // Register GPX support separately; it is loaded only when tracks are enabled.
+    wp_register_script(
+        'aussie-lap-gpx',
+        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet-gpx/gpx.js',
+        array('aussie-lap-leaflet'),
+        filemtime(plugin_dir_path(__FILE__) . 'assets/vendor/leaflet-gpx/gpx.js'),
+        true
+    );
+
 });
 /**
  * Public itinerary route map.
@@ -242,11 +251,22 @@ if (
 // Retrieve cruise excursions linked to published itinerary stops.
     $adventure_slug = get_post_field('post_name', $adventure_id);
 
-    $is_cruise = in_array(
-        $adventure_slug,
-        array('mediterranean-cruise', 'pacific-cruise'),
-        true
-    );
+    // Use the saved Map Type, with legacy cruise-slug fallback.
+    $saved_map_type = $trip_details['map_type'] ?? '';
+
+    if (in_array($saved_map_type, array('road', 'cruise', 'standard'), true)) {
+        $map_type = $saved_map_type;
+    } else {
+        $map_type = in_array(
+            $adventure_slug,
+            array('mediterranean-cruise', 'pacific-cruise'),
+            true
+        ) ? 'cruise' : 'road';
+    }
+
+    $is_cruise = ($map_type === 'cruise');
+    $is_road_adventure = ($map_type === 'road');
+    $gpx_enabled = !empty($trip_details['enable_gpx_tracks']);
 
     $valid_stop_ids = wp_list_pluck($posts, 'ID');
     $poi_posts = array();
@@ -298,6 +318,183 @@ if (
         );
     }
 
+
+    // Prepare unique GPX tracks separately from route and POI data.
+    $gpx_tracks = array();
+    $gpx_track_indexes = array();
+
+    if (
+        $gpx_enabled &&
+        function_exists('aussie_lap_is_valid_gpx_attachment')
+    ) {
+
+        $add_gpx_tracks = function (
+            $attachment_ids,
+            $source,
+            $label,
+            $source_id = 0,
+            $stop_id = 0,
+            $day = 0
+        ) use (&$gpx_tracks, &$gpx_track_indexes) {
+
+            if (!is_array($attachment_ids)) {
+                return;
+            }
+
+            $source_id = absint($source_id);
+            $stop_id   = absint($stop_id);
+            $day       = absint($day);
+
+            $source_priority = array(
+                'adventure' => 1,
+                'stop'      => 2,
+                'excursion' => 3,
+            );
+
+            foreach ($attachment_ids as $attachment_id) {
+
+                $attachment_id = absint($attachment_id);
+
+                if (
+                    !$attachment_id ||
+                    !aussie_lap_is_valid_gpx_attachment($attachment_id)
+                ) {
+                    continue;
+                }
+
+                $track_key = sanitize_key(
+                    $source . '-' . $source_id . '-' . $attachment_id
+                );
+
+                // Reuse an existing record if this file is assigned elsewhere.
+                if (isset($gpx_track_indexes[$attachment_id])) {
+
+                    $track_index = $gpx_track_indexes[$attachment_id];
+
+                    if (!in_array(
+                        $track_key,
+                        $gpx_tracks[$track_index]['aliases'],
+                        true
+                    )) {
+                        $gpx_tracks[$track_index]['aliases'][] = $track_key;
+                    }
+
+                    $existing_source = $gpx_tracks[$track_index]['source'];
+
+                    if (
+                        ($source_priority[$source] ?? 0) >
+                        ($source_priority[$existing_source] ?? 0)
+                    ) {
+                        $gpx_tracks[$track_index]['title'] = sanitize_text_field(
+                            $label ?: $gpx_tracks[$track_index]['filename']
+                        );
+                        $gpx_tracks[$track_index]['source'] = sanitize_text_field($source);
+                        $gpx_tracks[$track_index]['source_id'] = $source_id;
+                        $gpx_tracks[$track_index]['stop_id'] = $stop_id;
+                        $gpx_tracks[$track_index]['day'] = $day;
+                    }
+
+                    continue;
+                }
+
+                $file_path = get_attached_file($attachment_id);
+                $file_url = wp_get_attachment_url($attachment_id);
+
+                if (!$file_path || !$file_url) {
+                    continue;
+                }
+
+                $filename = basename($file_path);
+
+                $gpx_track_indexes[$attachment_id] = count($gpx_tracks);
+
+                $gpx_tracks[] = array(
+                    'key'        => $track_key,
+                    'aliases'    => array($track_key),
+                    'id'         => $attachment_id,
+                    'title'      => sanitize_text_field($label ?: $filename),
+                    'filename'   => sanitize_text_field($filename),
+                    'source'     => sanitize_text_field($source),
+                    'source_id'  => $source_id,
+                    'stop_id'    => $stop_id,
+                    'day'        => $day,
+                    'url'        => esc_url_raw($file_url),
+                );
+            }
+        };
+
+        // Whole-Adventure GPX tracks.
+        $add_gpx_tracks(
+            $trip_details['adventure_gpx_ids'] ?? array(),
+            'adventure',
+            'Adventure Track',
+            $adventure_id
+        );
+
+        // Activity tracks attached to itinerary stops.
+        foreach ($posts as $stop) {
+
+            $stop_gpx_ids = get_post_meta(
+                $stop->ID,
+                '_aussie_lap_stop_gpx_ids',
+                true
+            );
+
+            $stop_day = get_post_meta(
+                $stop->ID,
+                '_lap_display_day_number',
+                true
+            );
+
+            if ($stop_day === '') {
+                $stop_day = get_post_meta(
+                    $stop->ID,
+                    '_lap_day_number',
+                    true
+                );
+            }
+
+            $stop_title = get_post_meta(
+                $stop->ID,
+                '_lap_destination',
+                true
+            );
+
+            $stop_label = 'Day ' . absint($stop_day);
+
+            if ($stop_title !== '') {
+                $stop_label .= ' – ' . aussie_lap_decode_map_text($stop_title);
+            }
+
+            $add_gpx_tracks(
+                $stop_gpx_ids,
+                'stop',
+                $stop_label,
+                $stop->ID,
+                $stop->ID,
+                $stop_day
+            );
+        }
+
+        // Activity tracks attached to published cruise excursions.
+        foreach ($poi_posts as $poi) {
+
+            $poi_gpx_ids = get_post_meta(
+                $poi->ID,
+                '_aussie_lap_poi_gpx_ids',
+                true
+            );
+
+            $add_gpx_tracks(
+                $poi_gpx_ids,
+                'excursion',
+                aussie_lap_decode_map_text($poi->post_title),
+                $poi->ID,
+                absint(get_post_meta($poi->ID, '_lap_poi_stop_id', true))
+            );
+        }
+    }
+
     wp_enqueue_style('aussie-lap-markercluster');
 
 
@@ -313,8 +510,12 @@ if (
 
     wp_enqueue_script('aussie-lap-leaflet');
 
-    // Load marker clustering after Leaflet.
+    // Load GPX support after Leaflet when enabled.
+    if ($gpx_enabled) {
+        wp_enqueue_script('aussie-lap-gpx');
+    }
 
+    // Load marker clustering after Leaflet and GPX support.
     wp_enqueue_script('aussie-lap-markercluster');
 
     wp_localize_script(
@@ -324,7 +525,9 @@ if (
         'stops' => $route,
         'pois'  => $pois,
         'distanceUnit' => $distance_unit,
-        'pacificCentered' => (stripos(get_the_title($adventure_id), 'Pacific') !== false)
+        'pacificCentered' => (stripos(get_the_title($adventure_id), 'Pacific') !== false),
+        'gpxEnabled' => $gpx_enabled,
+        'gpxTracks' => $gpx_enabled ? $gpx_tracks : array()
     )
 );
 
@@ -341,8 +544,12 @@ if (
 
         const stops = AussieLapRouteData.stops || [];
         const pacificCentered = !!AussieLapRouteData.pacificCentered;
+        const gpxEnabled = !!AussieLapRouteData.gpxEnabled;
+        const gpxTracks = gpxEnabled
+            ? (AussieLapRouteData.gpxTracks || [])
+            : [];
 
-        if (!stops.length) {
+        if (!stops.length && !gpxTracks.length) {
             element.textContent = 'No itinerary locations are currently available.';
             return;
         }
@@ -398,10 +605,12 @@ if (
             return [stop.lat, pacificCentered ? stop.mapLon : stop.lon];
         });
 
-        const routeLine = L.polyline(points, {
-            weight: 3,
-            opacity: 0.8
-        }).addTo(map);
+        const routeLine = points.length
+            ? L.polyline(points, {
+                weight: 3,
+                opacity: 0.8
+            }).addTo(map)
+            : null;
 
         // Group days that share exactly the same location.
         // This keeps rest-day markers from hiding one another.
@@ -599,9 +808,322 @@ if (stop.delay_note && stop.delay_note.trim() !== '') {
 
         map.addLayer(poiClusters);
 
-// Fit the entire planned route into the map.
-        map.fitBounds(routeLine.getBounds(), {
-            padding: [20, 20]
+// Include the planned route and loaded GPX tracks in the map bounds.
+        const mapBounds = L.latLngBounds([]);
+
+        if (routeLine) {
+            mapBounds.extend(routeLine.getBounds());
+        }
+
+        function fitMapToBounds() {
+            if (mapBounds.isValid()) {
+                map.fitBounds(mapBounds, {
+                    padding: [20, 20]
+                });
+            } else {
+                map.setView([0, 0], 2);
+            }
+        }
+
+        const gpxColours = [
+            '#d35400',
+            '#2471a3',
+            '#239b56',
+            '#8e44ad',
+            '#c0392b',
+            '#117a65'
+        ];
+
+        const trackRegistry = Object.create(null);
+        const activityList = document.getElementById('aussie-lap-gpx-activity-list');
+        const activityItems = activityList
+            ? activityList.querySelector('.aussie-lap-gpx-activity-items')
+            : null;
+
+        function showGpxTrack(trackKey) {
+            const entry = trackRegistry[trackKey];
+
+            if (!entry || !entry.layer) {
+                return;
+            }
+
+            // Bring the route map into view when an activity is selected.
+            const mapContainer = map.getContainer();
+
+            if (mapContainer) {
+                mapContainer.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }
+
+            // Style each unique GPX layer once, even when it has several aliases.
+            const styledEntries = new Set();
+
+            Object.keys(trackRegistry).forEach(function (key) {
+                const current = trackRegistry[key];
+
+                if (
+                    styledEntries.has(current) ||
+                    !current.layer ||
+                    typeof current.layer.eachLayer !== 'function'
+                ) {
+                    return;
+                }
+
+                styledEntries.add(current);
+
+                const selected = current === entry;
+
+                current.layer.eachLayer(function (child) {
+                    if (typeof child.setStyle === 'function') {
+                        child.setStyle({
+                            color: current.colour,
+                            opacity: selected ? 1 : 0.72,
+                            weight: selected ? 7 : 4
+                        });
+                    }
+                });
+            });
+
+            const bounds = entry.layer.getBounds();
+
+            if (bounds && bounds.isValid()) {
+                map.fitBounds(bounds, {
+                    padding: [40, 40],
+                    maxZoom: 16
+                });
+            }
+
+        }
+
+        window.AussieLapMapControls = {
+            showTrack: showGpxTrack
+        };
+
+        if (!document.documentElement.dataset.aussieLapGpxClickHandler) {
+            document.addEventListener('click', function (event) {
+                const control = event.target.closest('[data-gpx-track-key]');
+
+                if (!control) {
+                    return;
+                }
+
+                const trackKey = control.getAttribute('data-gpx-track-key');
+
+                if (
+                    trackKey &&
+                    window.AussieLapMapControls &&
+                    typeof window.AussieLapMapControls.showTrack === 'function'
+                ) {
+                    event.preventDefault();
+                    window.AussieLapMapControls.showTrack(trackKey);
+                }
+            });
+
+            document.documentElement.dataset.aussieLapGpxClickHandler = '1';
+        }
+
+        function addActivityCard(track, metrics) {
+            if (!activityItems) {
+                return;
+            }
+
+            const card = document.createElement('article');
+            card.className = 'aussie-lap-gpx-activity-card';
+
+            const heading = document.createElement('h3');
+            heading.textContent = (track.filename || 'GPX Activity').replace(/\.gpx$/i, '');
+            card.appendChild(heading);
+
+            const association = document.createElement('p');
+            association.className = 'aussie-lap-gpx-activity-association';
+
+            if (track.source === 'stop' && track.day) {
+                association.textContent = track.title || ('Day ' + track.day);
+            } else if (track.source === 'excursion') {
+                association.textContent = 'Excursion: ' + (track.title || 'Cruise activity');
+            } else {
+                association.textContent = track.title || 'Adventure track';
+            }
+
+            card.appendChild(association);
+
+            const details = document.createElement('p');
+            details.className = 'aussie-lap-gpx-activity-details';
+            const detailParts = [];
+
+            if (metrics.distance) {
+                detailParts.push(
+                    'Distance: ' + metrics.distance.toFixed(1) + ' ' + metrics.distanceUnit
+                );
+            }
+
+            if (metrics.hasElevation) {
+                detailParts.push(
+                    'Elevation gain: ' + Math.round(metrics.elevationGain) + ' ' +
+                    metrics.elevationUnit + ' | Loss: ' +
+                    Math.round(metrics.elevationLoss) + ' ' + metrics.elevationUnit
+                );
+            }
+
+            details.textContent = detailParts.length
+                ? detailParts.join(' · ')
+                : 'Track details unavailable';
+
+            card.appendChild(details);
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'aussie-lap-gpx-view-button';
+            button.setAttribute('data-gpx-track-key', track.key);
+            button.textContent = 'View on Map';
+            card.appendChild(button);
+
+            activityItems.appendChild(card);
+            activityList.hidden = false;
+        }
+
+        let pendingGpxTracks = gpxTracks.length;
+
+        if (!pendingGpxTracks) {
+            fitMapToBounds();
+        }
+
+        gpxTracks.forEach(function (track, index) {
+            const trackKey = track.key || (
+                (track.source || 'gpx') + '-' +
+                (track.source_id || 0) + '-' +
+                (track.id || index)
+            );
+            const colour = gpxColours[index % gpxColours.length];
+
+            track.key = trackKey;
+
+            const entry = {
+                track: track,
+                layer: null,
+                colour: colour
+            };
+
+            // Every source-specific key resolves to this one shared track entry.
+            const trackAliases = Array.isArray(track.aliases)
+                ? track.aliases
+                : [trackKey];
+
+            trackAliases.forEach(function (alias) {
+                if (alias) {
+                    trackRegistry[alias] = entry;
+                }
+            });
+
+            if (!track.url || typeof L.GPX !== 'function') {
+                pendingGpxTracks--;
+
+                if (!pendingGpxTracks) {
+                    fitMapToBounds();
+                }
+
+                return;
+            }
+
+            const gpxLayer = new L.GPX(track.url, {
+                async: true,
+                polyline_options: {
+                    color: colour,
+                    opacity: 0.9,
+                    weight: 4
+                }
+            });
+
+            entry.layer = gpxLayer;
+
+            gpxLayer.on('loaded', function (event) {
+                const loadedLayer = event.target;
+                const trackBounds = loadedLayer.getBounds();
+
+                if (trackBounds && trackBounds.isValid()) {
+                    mapBounds.extend(trackBounds);
+                }
+
+                const popup = document.createElement('div');
+                popup.className = 'aussie-lap-map-popup';
+
+                const heading = document.createElement('strong');
+                heading.textContent = track.title || track.filename || 'GPX Track';
+                popup.appendChild(heading);
+
+                if (track.filename) {
+                    const filename = document.createElement('div');
+                    filename.textContent = track.filename;
+                    popup.appendChild(filename);
+                }
+
+                const distanceUnit = AussieLapRouteData.distanceUnit || 'km';
+                const distanceValue = distanceUnit === 'mi'
+                    ? loadedLayer.get_distance_imp()
+                    : loadedLayer.get_distance() / 1000;
+
+                if (Number.isFinite(distanceValue) && distanceValue > 0) {
+                    const distance = document.createElement('div');
+                    distance.textContent =
+                        'Distance: ' + distanceValue.toFixed(1) + ' ' + distanceUnit;
+                    popup.appendChild(distance);
+                }
+
+                const elevationGain = distanceUnit === 'mi'
+                    ? loadedLayer.get_elevation_gain_imp()
+                    : loadedLayer.get_elevation_gain();
+
+                const elevationLoss = distanceUnit === 'mi'
+                    ? loadedLayer.get_elevation_loss_imp()
+                    : loadedLayer.get_elevation_loss();
+
+                const hasElevation =
+                    Number.isFinite(elevationGain) &&
+                    Number.isFinite(elevationLoss) &&
+                    (elevationGain > 0 || elevationLoss > 0);
+
+                const elevationUnit = distanceUnit === 'mi' ? 'ft' : 'm';
+
+                if (hasElevation) {
+                    const elevation = document.createElement('div');
+                    elevation.textContent =
+                        'Elevation gain: ' + Math.round(elevationGain) + ' ' +
+                        elevationUnit + ' | Loss: ' +
+                        Math.round(elevationLoss) + ' ' + elevationUnit;
+                    popup.appendChild(elevation);
+                }
+
+                loadedLayer.bindPopup(popup);
+
+                addActivityCard(track, {
+                    distance: Number.isFinite(distanceValue) && distanceValue > 0
+                        ? distanceValue
+                        : null,
+                    distanceUnit: distanceUnit,
+                    elevationGain: elevationGain,
+                    elevationLoss: elevationLoss,
+                    elevationUnit: elevationUnit,
+                    hasElevation: hasElevation
+                });
+
+                pendingGpxTracks--;
+
+                if (!pendingGpxTracks) {
+                    fitMapToBounds();
+                }
+            });
+
+            gpxLayer.on('error', function () {
+                pendingGpxTracks--;
+
+                if (!pendingGpxTracks) {
+                    fitMapToBounds();
+                }
+            });
+
+            gpxLayer.addTo(map);
         });
 
 // Ensure correct sizing after the page has rendered.
@@ -657,6 +1179,19 @@ add_shortcode('aussie_lap_route_map', function ($atts = array()) {
         : array();
     $trip_title = $trip_details['trip_title'] ?? 'planned trip';
 
+    $gpx_activity_list = !empty($trip_details['enable_gpx_tracks'])
+        ? '
+            <section
+                id="aussie-lap-gpx-activity-list"
+                class="aussie-lap-gpx-activity-list"
+                aria-label="GPX Tracks and Activities"
+                hidden>
+                <h2>GPX Tracks &amp; Activities</h2>
+                <div class="aussie-lap-gpx-activity-items"></div>
+            </section>
+        '
+        : '';
+
     return '
         <div
             id="aussie-lap-route-map"
@@ -671,5 +1206,6 @@ add_shortcode('aussie_lap_route_map', function ($atts = array()) {
             the itinerary details for that location.
             Map data © OpenStreetMap contributors.
         </p>
+        ' . $gpx_activity_list . '
     ';
 });
