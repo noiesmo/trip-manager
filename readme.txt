@@ -1,5 +1,5 @@
 === Trip Manager ===
-Contributors: noiesmo
+Contributors: Michael Noiesen
 Tags: trips, travel, itinerary, adventure, maps, motorcycle, cruise, road trip
 Stable tag: 1.0.1
 License: GPLv2 or later
