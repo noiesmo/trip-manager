@@ -29,7 +29,7 @@ Features include:
 * Adventure countdowns.
 * Photo galleries.
 * Previous Adventures and media.
-* CSV itinerary importing with validation and preview.
+* CSV itinerary importing and exporting with validation and preview.
 * Optional Facebook connection and publishing.
 
 GPX support is enabled separately for each Adventure and is disabled by default for existing Adventures. GPX files can be assigned to an Adventure, an itinerary stop or a cruise excursion. The maximum accepted GPX file size is 20 MB. Files must contain at least one valid GPX track or route.
@@ -147,6 +147,18 @@ https://www.facebook.com/privacy/policy/
 Leaflet 1.9.4, Leaflet.markercluster 1.5.3 and Leaflet-GPX are bundled locally with the plugin and are not loaded from a third-party CDN.
 
 Leaflet is distributed under the BSD 2-Clause licence. Leaflet.markercluster is distributed under the MIT licence. Leaflet-GPX includes its original BSD-style licence and copyright notice. Licence notices are included in the plugin's assets/vendor directories.
+
+== Changelog ==
+
+= 1.0.1 =
+* Added optional GPX track and activity support for Road Adventures, Cruises and Standard Itineraries.
+* Added multiple GPX tracks, track details and View on Map navigation.
+* Added itinerary CSV export.
+* Expanded itinerary CSV imports to support up to 5,000 data rows.
+* Added ordered Start, Via and Destination route points to itinerary CSV import and export.
+* Added support for importing route points into new Adventures and updating existing itineraries.
+* Improved Adventure editing with the Classic Editor and administration instructions.
+* Improved CSV import validation and compatibility with existing itinerary files.
 
 == Licence ==
 
