@@ -1,1 +1,5 @@
-Day,Date,Day Type,Depart,Arrive,Kilometres,Route Deviations,Non-Travel Day,Travel Notes,Things To See,Extra Riding / Access,Priority,Google Maps Link,Petrol Stop,Petrol Distance From,Accommodation,Accommodation Type,Accommodation Cost,Accommodation Address,Accommodation Phone,Accommodation Website,Booking Link,Latitude,Longitude,Itinerary Change Note
+﻿Day,Date,Day Type,Depart,Arrive,Kilometres,Route Deviations,Non-Travel Day,Travel Notes,Things To See,Extra Riding / Access,Priority,Google Maps Link,Petrol Stop,Petrol Distance From,Accommodation,Accommodation Type,Accommodation Cost,Accommodation Address,Accommodation Phone,Accommodation Website,Booking Link,Latitude,Longitude,Itinerary Change Note,Route Sequence,Route Point Type,Route Point,Route Point Latitude,Route Point Longitude
+1,,Travel Day,Walloon,Gympie,,,,,,,,,,,,,,,,,,,,,1,Start,Walloon,,
+,,,,,,,,,,,,,,,,,,,,,,,,,2,Via,Esk,,
+,,,,,,,,,,,,,,,,,,,,,,,,,3,Via,Kilcoy,,
+,,,,,,,,,,,,,,,,,,,,,,,,,4,Destination,Gympie,,

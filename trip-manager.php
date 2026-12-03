@@ -351,7 +351,7 @@ function aussie_lap_manager_dashboard() {
 	        'public'       => false,
 	        'show_ui'      => true,
 	        'show_in_menu' => 'aussie-lap-manager',
-	        'show_in_rest' => true,
+	        'show_in_rest' => false,
 	        'supports'     => array('title', 'editor', 'excerpt'),
 	        'has_archive'  => false,
 	        'rewrite'      => false,
@@ -991,6 +991,38 @@ function aussie_lap_manager_dashboard() {
 	        '_aussie_lap_adventure_details',
 	        $details
 	    );
+
+            // Synchronise the WordPress post title with Trip Title when appropriate.
+            // Preserve existing custom WordPress titles.
+            $trip_title = trim((string) ($details['trip_title'] ?? ''));
+            $previous_trip_title = is_array($existing_adventure_details)
+                ? trim((string) ($existing_adventure_details['trip_title'] ?? ''))
+                : '';
+            $current_post_title = (string) get_post_field('post_title', $post_id);
+
+            $should_sync_title = (
+                $current_post_title === '' ||
+                (
+                    $previous_trip_title !== '' &&
+                    $current_post_title === $previous_trip_title
+                )
+            );
+
+            if (
+                $trip_title !== '' &&
+                $should_sync_title &&
+                $current_post_title !== $trip_title
+            ) {
+                remove_action('save_post_lap_adventure', 'aussie_lap_save_adventure_details');
+
+                wp_update_post(wp_slash(array(
+                    'ID'         => $post_id,
+                    'post_title' => $trip_title,
+                )));
+
+                add_action('save_post_lap_adventure', 'aussie_lap_save_adventure_details');
+            }
+
 	}
 	add_action('save_post_lap_adventure', 'aussie_lap_save_adventure_details');
 
@@ -2246,9 +2278,58 @@ function aussie_lap_import_page() {
                     Download Import Guide (PDF)
                 </a>
             </p>
-            <p><strong>Important:</strong> CSV Import is intended for the initial creation of your itinerary. Use Update Schedule for subsequent changes. Re-importing matching day numbers can overwrite existing information, including fields left blank in the CSV.</p>
+            <p><strong>Import and Export:</strong> Import a CSV to create new itinerary stops or update existing stops by matching day numbers. You can also export an Adventure's current itinerary as a CSV file for backup, editing or reuse.</p>
+            <p><strong>Import limits:</strong> CSV files can be up to 2 MB and contain up to 5,000 data rows. This is a row limit, not a limit on itinerary days.</p>
+            <p><strong>Important:</strong> Imported itinerary fields replace existing values. Blank itinerary fields can clear existing information, so review the preview carefully before confirming an import. Existing route via points are preserved when route-point data is not supplied. Supplying route-point data replaces the saved via points for that day.</p>
+            <p><strong>Route Points:</strong> The optional Route Sequence, Route Point Type, Route Point, Route Point Latitude and Route Point Longitude columns support one Start point, zero or more Via points and one Destination point. Multiple route-point rows for the same day are grouped into one itinerary stop.</p>
             <p><strong>Day Type:</strong> This optional column accepts Travel Day, Rest Day, At Sea, Port Day or Activity Day. Older CSV files using the Non-Travel Day column are still supported.</p>
         </div>
+
+        <div class="notice notice-info inline" style="padding: 10px 15px;">
+            <h2>Export Existing Itinerary</h2>
+            <p>Download an Adventure's current itinerary as a CSV file. The export includes route via points when they have been saved.</p>
+
+            <form method="post"
+                  action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+
+                <input type="hidden" name="action"
+                       value="aussie_lap_export_itinerary">
+
+                <?php wp_nonce_field('aussie_lap_export_itinerary'); ?>
+
+                <p>
+                    <label for="export_adventure_id">
+                        <strong>Select Adventure to Export:</strong>
+                    </label><br>
+
+                    <select name="adventure_id" id="export_adventure_id" required>
+                        <option value="">— Select an Adventure —</option>
+                        <?php
+                        $export_adventures = get_posts(array(
+                            'post_type'      => 'lap_adventure',
+                            'post_status'    => array('publish', 'draft', 'private'),
+                            'posts_per_page' => -1,
+                            'orderby'        => 'title',
+                            'order'          => 'ASC'
+                        ));
+
+                        foreach ($export_adventures as $export_adventure) :
+                            if (!current_user_can('edit_post', $export_adventure->ID)) {
+                                continue;
+                            }
+                        ?>
+                            <option value="<?php echo esc_attr($export_adventure->ID); ?>">
+                                <?php echo esc_html($export_adventure->post_title); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </p>
+
+                <?php submit_button('Export Itinerary CSV', 'secondary', 'submit', false); ?>
+            </form>
+        </div>
+
+        <hr>
 
         <form method="post"
               action="<?php echo esc_url(admin_url('admin-post.php')); ?>"
@@ -2359,12 +2440,20 @@ function aussie_lap_import_page() {
 	<?php endif; ?>
             <p>
                 Found <strong><?php echo count($preview['rows']); ?></strong>
-                itinerary records.
+                itinerary days, containing
+                <strong><?php echo array_sum(array_map(function ($row) {
+                    return isset($row['via_points']) && is_array($row['via_points'])
+                        ? count($row['via_points'])
+                        : 0;
+                }, $preview['rows'])); ?></strong> route via points.
             </p>
 
             <p>
                 The importer will update existing day numbers and create
-                new entries for days that do not already exist.
+                new entries for days that do not already exist. For route-point
+                CSVs, the first row for each day must contain the itinerary
+                details; subsequent rows for that day contain route-point
+                details only. All route-point rows are grouped into one itinerary day.
             </p>
 
             <table class="widefat striped">
@@ -2377,6 +2466,7 @@ function aussie_lap_import_page() {
                         <th>Arrive</th>
                         <th>Distance</th>
                         <th>Accommodation</th>
+                        <th>Via Points</th>
                     </tr>
                 </thead>
 
@@ -2390,13 +2480,16 @@ function aussie_lap_import_page() {
                         <td><?php echo esc_html($row['arrive']); ?></td>
                         <td><?php echo esc_html($row['km']); ?> <?php echo esc_html($distance_unit); ?></td>
                         <td><?php echo esc_html($row['accommodation']); ?></td>
+                        <td><?php echo isset($row['via_points']) && is_array($row['via_points'])
+                            ? count($row['via_points'])
+                            : 0; ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>
 
             <?php if (count($preview['rows']) > 10) : ?>
-                <p>Showing the first 10 records as a preview.</p>
+                <p>Showing the first 10 itinerary days as a preview.</p>
             <?php endif; ?>
 	    <?php if (empty($preview['errors']) && !empty($preview['rows'])) : ?>
             <form method="post"
@@ -2453,52 +2546,301 @@ function aussie_lap_import_page() {
 /**
  * Upload and preview the CSV file.
  */
+
+/**
+ * Export an Adventure itinerary to CSV.
+ */
+add_action('admin_post_aussie_lap_export_itinerary', function () {
+
+    if (!current_user_can('edit_posts')) {
+        wp_die('Permission denied.');
+    }
+
+    check_admin_referer('aussie_lap_export_itinerary');
+
+    $adventure_id = isset($_POST['adventure_id'])
+        ? absint($_POST['adventure_id'])
+        : 0;
+
+    $adventure = $adventure_id ? get_post($adventure_id) : null;
+
+    if (
+        !$adventure ||
+        $adventure->post_type !== 'lap_adventure' ||
+        !in_array($adventure->post_status, array('publish', 'draft', 'private'), true) ||
+        !current_user_can('edit_post', $adventure_id)
+    ) {
+        wp_die('Please select a valid Adventure that you are permitted to export.');
+    }
+
+    $stops = get_posts(array(
+        'post_type'      => 'lap_stop',
+        'post_status'    => array('publish', 'draft', 'private', 'pending'),
+        'posts_per_page' => -1,
+        'meta_key'       => '_lap_day_number',
+        'orderby'        => 'meta_value_num',
+        'order'          => 'ASC',
+        'meta_query'     => array(
+            array(
+                'key'     => '_lap_adventure_id',
+                'value'   => $adventure_id,
+                'compare' => '='
+            )
+        )
+    ));
+
+    $headers = array(
+        'Day',
+        'Date',
+        'Day Type',
+        'Depart',
+        'Arrive',
+        'Kilometres',
+        'Route Deviations',
+        'Non-Travel Day',
+        'Travel Notes',
+        'Things To See',
+        'Extra Riding / Access',
+        'Priority',
+        'Google Maps Link',
+        'Petrol Stop',
+        'Petrol Distance From',
+        'Accommodation',
+        'Accommodation Type',
+        'Accommodation Cost',
+        'Accommodation Address',
+        'Accommodation Phone',
+        'Accommodation Website',
+        'Booking Link',
+        'Latitude',
+        'Longitude',
+        'Itinerary Change Note',
+        'Route Sequence',
+        'Route Point Type',
+        'Route Point',
+        'Route Point Latitude',
+        'Route Point Longitude'
+    );
+
+    $details = get_post_meta(
+        $adventure_id,
+        '_aussie_lap_adventure_details',
+        true
+    );
+
+    $details = is_array($details) ? $details : array();
+
+    $adventure_start_latitude = isset($details['starting_location_latitude'])
+        ? (string) $details['starting_location_latitude']
+        : '';
+
+    $adventure_start_longitude = isset($details['starting_location_longitude'])
+        ? (string) $details['starting_location_longitude']
+        : '';
+
+    $filename_slug = sanitize_title($adventure->post_title);
+    $filename = 'trip-manager-itinerary-' . ($filename_slug ?: $adventure_id) . '.csv';
+
+    nocache_headers();
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+
+    $output = fopen('php://output', 'w');
+
+    if (!$output) {
+        wp_die('Could not create the CSV export.');
+    }
+
+    // UTF-8 BOM helps spreadsheet applications recognise the file encoding.
+    fwrite($output, "\xEF\xBB\xBF");
+    fputcsv($output, $headers, ',', '"', '');
+
+    $previous_destination_latitude = $adventure_start_latitude;
+    $previous_destination_longitude = $adventure_start_longitude;
+
+    foreach ($stops as $stop) {
+        $meta_value = function ($key) use ($stop) {
+            $value = get_post_meta($stop->ID, '_' . $key, true);
+
+            if (is_array($value) || is_object($value)) {
+                return '';
+            }
+
+            return (string) $value;
+        };
+
+        $day = $meta_value('lap_day_number');
+        $depart = $meta_value('lap_start');
+        $arrive = $meta_value('lap_destination');
+        $latitude = $meta_value('lap_latitude');
+        $longitude = $meta_value('lap_longitude');
+
+        $day_fields = array(
+            $day,
+            $meta_value('lap_date'),
+            $meta_value('lap_day_type'),
+            $depart,
+            $arrive,
+            $meta_value('lap_distance'),
+            $meta_value('lap_route_deviations'),
+            $meta_value('lap_non_travel_day'),
+            $meta_value('lap_travel_notes') !== ''
+                ? $meta_value('lap_travel_notes')
+                : $stop->post_content,
+            $meta_value('lap_things_to_see'),
+            $meta_value('lap_extra_riding'),
+            $meta_value('lap_priority'),
+            $meta_value('lap_google_link'),
+            $meta_value('lap_petrol_stop') !== ''
+                ? $meta_value('lap_petrol_stop')
+                : $meta_value('lap_fuel_stops'),
+            $meta_value('lap_petrol_distance'),
+            $meta_value('lap_accommodation'),
+            $meta_value('lap_accommodation_type'),
+            $meta_value('lap_accommodation_cost'),
+            $meta_value('lap_accommodation_address'),
+            $meta_value('lap_accommodation_phone'),
+            $meta_value('lap_accommodation_website'),
+            $meta_value('lap_accommodation_booking'),
+            $latitude,
+            $longitude,
+            $meta_value('lap_itinerary_change_note')
+        );
+
+        $via_points = get_post_meta(
+            $stop->ID,
+            '_lap_route_via_points',
+            true
+        );
+
+        if (!is_array($via_points)) {
+            $via_points = array();
+        }
+
+        // Ignore malformed saved entries before sorting route via points.
+        $via_points = array_values(array_filter($via_points, 'is_array'));
+
+        // Existing Adventures without via points retain one conventional CSV row.
+        if (empty($via_points)) {
+            fputcsv($output, array_merge($day_fields, array('', '', '', '', '')), ',', '"', '');
+        } else {
+            usort($via_points, function ($a, $b) {
+                return (int) ($a['sequence'] ?? 0) <=> (int) ($b['sequence'] ?? 0);
+            });
+
+            $start_latitude = $previous_destination_latitude;
+            $start_longitude = $previous_destination_longitude;
+
+            $route_rows = array();
+
+            $route_rows[] = array(
+                1,
+                'Start',
+                $depart,
+                $start_latitude,
+                $start_longitude
+            );
+
+            $max_sequence = 1;
+
+            foreach ($via_points as $point) {
+                if (!is_array($point)) {
+                    continue;
+                }
+
+                $sequence = isset($point['sequence'])
+                    ? absint($point['sequence'])
+                    : 0;
+
+                if ($sequence < 1) {
+                    continue;
+                }
+
+                $max_sequence = max($max_sequence, $sequence);
+
+                $route_rows[] = array(
+                    $sequence,
+                    'Via',
+                    isset($point['location']) ? (string) $point['location'] : '',
+                    isset($point['latitude']) ? (string) $point['latitude'] : '',
+                    isset($point['longitude']) ? (string) $point['longitude'] : ''
+                );
+            }
+
+            $route_rows[] = array(
+                $max_sequence + 1,
+                'Destination',
+                $arrive,
+                $latitude,
+                $longitude
+            );
+
+            usort($route_rows, function ($a, $b) {
+                return $a[0] <=> $b[0];
+            });
+
+            foreach ($route_rows as $index => $route_row) {
+                fputcsv(
+                    $output,
+                    array_merge(
+                        $index === 0
+                            ? $day_fields
+                            : array_fill(0, count($day_fields), ''),
+                        $route_row
+                    ),
+                    ',',
+                    '"',
+                    ''
+                );
+            }
+        }
+
+        // The next day's Start uses this day's destination coordinates.
+        if ($latitude !== '' && $longitude !== '') {
+            $previous_destination_latitude = $latitude;
+            $previous_destination_longitude = $longitude;
+        }
+    }
+
+    fclose($output);
+    exit;
+});
+
 add_action('admin_post_aussie_lap_preview_import', function () {
 
     if (!current_user_can('edit_posts')) {
         wp_die('Permission denied.');
     }
 
-        check_admin_referer('aussie_lap_preview_import');
+    check_admin_referer('aussie_lap_preview_import');
 
-    // Validate the selected Adventure.
     $adventure_id = isset($_POST['adventure_id'])
         ? absint($_POST['adventure_id'])
         : 0;
 
-    $adventure = $adventure_id
-        ? get_post($adventure_id)
-        : null;
+    $adventure = $adventure_id ? get_post($adventure_id) : null;
 
     if (
         !$adventure ||
         $adventure->post_type !== 'lap_adventure' ||
-        !in_array(
-            $adventure->post_status,
-            array('publish', 'draft', 'private'),
-            true
-        )
+        !in_array($adventure->post_status, array('publish', 'draft', 'private'), true)
     ) {
         wp_die('Please select a valid Adventure before importing.');
     }
 
-    // Confirm the current user can edit this Adventure.
     if (!current_user_can('edit_post', $adventure_id)) {
         wp_die('You are not permitted to import into this Adventure.');
     }
 
-    // Check that a file was submitted.
     if (!isset($_FILES['csv_file'])) {
         wp_die('Please select a CSV file.');
     }
 
-    // Check for PHP file-upload errors.
     $upload_error = isset($_FILES['csv_file']['error'])
         ? (int) $_FILES['csv_file']['error']
         : UPLOAD_ERR_NO_FILE;
 
     if ($upload_error !== UPLOAD_ERR_OK) {
-
         $upload_messages = array(
             UPLOAD_ERR_INI_SIZE => 'The file exceeds the server upload size limit.',
             UPLOAD_ERR_FORM_SIZE => 'The file exceeds the maximum permitted upload size.',
@@ -2509,21 +2851,18 @@ add_action('admin_post_aussie_lap_preview_import', function () {
             UPLOAD_ERR_EXTENSION => 'A server extension prevented the file upload.'
         );
 
-        $message = isset($upload_messages[$upload_error])
-            ? $upload_messages[$upload_error]
-            : 'An unknown file upload error occurred.';
-
-        wp_die(esc_html($message));
+        wp_die(esc_html(
+            $upload_messages[$upload_error] ?? 'An unknown file upload error occurred.'
+        ));
     }
 
-    // Confirm that the uploaded file is valid.
     if (
         empty($_FILES['csv_file']['tmp_name']) ||
         !is_uploaded_file($_FILES['csv_file']['tmp_name'])
     ) {
         wp_die('Please select a valid CSV file.');
     }
-// Limit CSV uploads to 2 MB.
+
     $max_file_size = 2 * 1024 * 1024;
 
     if (
@@ -2540,30 +2879,23 @@ add_action('admin_post_aussie_lap_preview_import', function () {
     }
 
     $headers = fgetcsv($handle, 0, ',', '"', '');
-
     $rows = array();
     $errors = array();
     $warnings = array();
 
     if (!$headers) {
-
         $errors[] = 'The CSV file is empty or its headings could not be read.';
-
     } else {
-
         $headers = array_map('aussie_lap_normalise_header', $headers);
 
-        // Reject empty CSV headings.
         if (in_array('', $headers, true)) {
             $errors[] = 'The CSV contains an empty column heading. Please correct the headings.';
         }
 
-        // Reject duplicate CSV headings.
         if (count($headers) !== count(array_unique($headers))) {
             $errors[] = 'The CSV contains duplicate column headings. Please correct the headings.';
         }
 
-        // Check that the required Day column exists.
         if (
             !in_array('day', $headers, true) &&
             !in_array('daynumber', $headers, true)
@@ -2571,31 +2903,30 @@ add_action('admin_post_aussie_lap_preview_import', function () {
             $errors[] = 'Required column missing: Day or Day Number.';
         }
 
-    $seen_days = array();
-    $line_number = 1;
-    $max_rows = 200;
-    $row_count = 0;
+        $grouped_days = array();
+        $line_number = 1;
+        $max_rows = 5000;
+        $row_count = 0;
+        $previous_day = 0;
 
-    while (($data = fgetcsv($handle, 0, ',', '"', '')) !== false) {
-
-        $row_count++;
-
-        if ($row_count > $max_rows) {
-            $errors[] = 'The CSV contains more than 200 rows. Please split it into smaller files.';
-            break;
-        }
+        while (($data = fgetcsv($handle, 0, ',', '"', '')) !== false) {
             $line_number++;
 
-            // Ignore completely blank rows.
             if (count(array_filter($data, 'strlen')) === 0) {
                 continue;
             }
 
-            // Check the number of CSV fields against the headings.
+            // Count only non-empty CSV data rows.
+            $row_count++;
+
+            if ($row_count > $max_rows) {
+                $errors[] = 'The CSV contains more than 5,000 data rows. Please split it into smaller files.';
+                break;
+            }
+
             if (count($data) !== count($headers)) {
-                $errors[] = 'CSV row ' . $line_number .
-                    ' has ' . count($data) .
-                    ' fields; expected ' . count($headers) . '.';
+                $errors[] = 'CSV row ' . $line_number . ' has ' .
+                    count($data) . ' fields; expected ' . count($headers) . '.';
                 continue;
             }
 
@@ -2607,164 +2938,290 @@ add_action('admin_post_aussie_lap_preview_import', function () {
                 }
             }
 
-            // Validate the day number.
-            $day = aussie_lap_csv_value(
-                $row,
-                array('Day', 'Day Number')
+            $day_value = aussie_lap_csv_value($row, array('Day', 'Day Number'));
+
+            // Route-point columns are optional for compatibility with older CSV files.
+            $route_sequence = aussie_lap_csv_value($row, array('Route Sequence'));
+            $route_type = aussie_lap_csv_value($row, array('Route Point Type'));
+            $route_location = aussie_lap_csv_value($row, array('Route Point'));
+            $route_latitude = aussie_lap_csv_value($row, array('Route Point Latitude'));
+            $route_longitude = aussie_lap_csv_value($row, array('Route Point Longitude'));
+
+            $has_route_data = (
+                $route_sequence !== '' ||
+                $route_type !== '' ||
+                $route_location !== '' ||
+                $route_latitude !== '' ||
+                $route_longitude !== ''
             );
 
-            if ($day === '' || !preg_match('/^[0-9]+$/', $day) || (int)$day < 1) {
-                $errors[] = 'CSV row ' . $line_number .
-                    ': Missing or invalid day number.';
-                continue;
-            }
-
-            $day = (int)$day;
-
-            // Check for duplicate day numbers.
-            if (isset($seen_days[$day])) {
-                $errors[] = 'Duplicate day number ' . $day .
-                    ' found on CSV row ' . $line_number . '.';
-                continue;
-            }
-
-            $seen_days[$day] = true;
-
-            // Read the date.
-            $date = aussie_lap_csv_value(
-                $row,
-                array('Dates', 'Date')
-            );
-
-            if ($date !== '' && aussie_lap_import_date($date) === '') {
-                $errors[] = 'Day ' . $day .
-                    ': Invalid date format or date value: ' . $date;
-            }
-
-            // Read the legacy Non-Travel Day value.
-            $nontravel = aussie_lap_csv_value(
-                $row,
-                array('Non-Travel Day', 'Non-Travel')
-            );
-
-            // Read and validate the optional Day Type.
-            $day_type = aussie_lap_csv_value($row, array('Day Type'));
-
-            if ($day_type !== '') {
-                $day_type_options = array(
-                    'travel day' => 'Travel Day',
-                    'rest day' => 'Rest Day',
-                    'at sea' => 'At Sea',
-                    'port day' => 'Port Day',
-                    'activity day' => 'Activity Day'
-                );
-
-                $day_type_key = strtolower(trim(preg_replace('/\s+/', ' ', $day_type)));
-
-                if (!isset($day_type_options[$day_type_key])) {
-                    $errors[] = 'Day ' . $day .
-                        ': Invalid Day Type "' . $day_type .
-                        '". Use Travel Day, Rest Day, At Sea, Port Day or Activity Day.';
-                } else {
-                    $day_type = $day_type_options[$day_type_key];
-                }
-            }
-
-            // Convert the legacy Non-Travel Day value when Day Type is absent.
-            if ($day_type === '') {
-                $legacy_nontravel = strtolower(trim($nontravel));
-
-                if (in_array($legacy_nontravel, array('1', 'yes', 'true', 'y'), true)) {
-                    $day_type = 'Rest Day';
-                } elseif (
-                    in_array(
-                        $legacy_nontravel,
-                        array('', '0', 'no', 'false', 'n'),
-                        true
-                    )
-                ) {
-                    $day_type = 'Travel Day';
-                } else {
-                    $errors[] = 'Day ' . $day .
-                        ': Invalid Non-Travel Day value "' . $nontravel .
-                        '". Use Yes or No.';
-                    $day_type = 'Travel Day';
-                }
-            }
-
-            // Read and validate coordinates.
-            $latitude = aussie_lap_csv_value($row, array('Latitude'));
-            $longitude = aussie_lap_csv_value($row, array('Longitude'));
-
-            if ($latitude !== '' && !is_numeric($latitude)) {
-                $errors[] = 'Day ' . $day . ': Latitude must be numeric.';
-            } elseif (
-                $latitude !== '' &&
-                ((float)$latitude < -90 || (float)$latitude > 90)
-            ) {
-                $errors[] = 'Day ' . $day .
-                    ': Latitude must be between -90 and 90.';
-            }
-
-            if ($longitude !== '' && !is_numeric($longitude)) {
-                $errors[] = 'Day ' . $day . ': Longitude must be numeric.';
-            } elseif (
-                $longitude !== '' &&
-                ((float)$longitude < -180 || (float)$longitude > 180)
-            ) {
-                $errors[] = 'Day ' . $day .
-                    ': Longitude must be between -180 and 180.';
+            // Continuation route-point rows may inherit the preceding Day number.
+            if ($day_value === '' && $has_route_data && $previous_day > 0) {
+                $day_value = (string) $previous_day;
             }
 
             if (
-                ($latitude === '' && $longitude !== '') ||
-                ($latitude !== '' && $longitude === '')
+                $day_value === '' ||
+                !preg_match('/^[0-9]+$/', $day_value) ||
+                (int) $day_value < 1
             ) {
-                $warnings[] = 'Day ' . $day .
-                    ': Only one coordinate has been supplied.';
+                $errors[] = 'CSV row ' . $line_number . ': Missing or invalid day number.';
+                continue;
             }
 
-            // Read and validate the optional itinerary distance.
-            $km = aussie_lap_csv_value(
-                $row,
-                array('Kilometres', 'Kilometers', 'KM', 'Distance')
-            );
+            $day = (int) $day_value;
+            $previous_day = $day;
 
-            if ($km !== '' && !is_numeric($km)) {
-                $errors[] = 'Day ' . $day . ': Distance must be numeric.';
-            } elseif ($km !== '' && (float)$km < 0) {
-                $errors[] = 'Day ' . $day . ': Distance cannot be negative.';
+            if ($has_route_data) {
+                if (
+                    $route_sequence === '' ||
+                    !preg_match('/^[0-9]+$/', $route_sequence) ||
+                    (int) $route_sequence < 1
+                ) {
+                    $errors[] = 'Day ' . $day . ', CSV row ' . $line_number .
+                        ': Route Sequence must be a positive whole number.';
+                }
+
+                $route_type = ucfirst(strtolower(trim($route_type)));
+
+                if (!in_array($route_type, array('Start', 'Via', 'Destination'), true)) {
+                    $errors[] = 'Day ' . $day . ', CSV row ' . $line_number .
+                        ': Route Point Type must be Start, Via or Destination.';
+                }
+
+                if ($route_location === '') {
+                    $errors[] = 'Day ' . $day . ', CSV row ' . $line_number .
+                        ': Route Point location is required.';
+                }
+
+                if (
+                    ($route_latitude === '' && $route_longitude !== '') ||
+                    ($route_latitude !== '' && $route_longitude === '')
+                ) {
+                    $errors[] = 'Day ' . $day . ', CSV row ' . $line_number .
+                        ': Route Point Latitude and Longitude must both be supplied.';
+                }
+
+                if (
+                    $route_latitude !== '' &&
+                    (
+                        !is_numeric($route_latitude) ||
+                        (float) $route_latitude < -90 ||
+                        (float) $route_latitude > 90
+                    )
+                ) {
+                    $errors[] = 'Day ' . $day . ', CSV row ' . $line_number .
+                        ': Route Point Latitude must be between -90 and 90.';
+                }
+
+                if (
+                    $route_longitude !== '' &&
+                    (
+                        !is_numeric($route_longitude) ||
+                        (float) $route_longitude < -180 ||
+                        (float) $route_longitude > 180
+                    )
+                ) {
+                    $errors[] = 'Day ' . $day . ', CSV row ' . $line_number .
+                        ': Route Point Longitude must be between -180 and 180.';
+                }
             }
 
-            // Add the validated itinerary record.
-            $rows[] = array(
-                'day' => $day,
-                'date' => $date,
-                'depart' => aussie_lap_csv_value($row, array('Depart', 'Starting Location')),
-                'arrive' => aussie_lap_csv_value($row, array('Arrive', 'Destination')),
-                'km' => $km,
-                'route' => aussie_lap_csv_value($row, array('Route Deviations')),
-                'nontravel' => $nontravel,
-                'day_type' => $day_type,
-                'notes' => aussie_lap_csv_value($row, array('Travels Notes', 'Travel Notes')),
-                'things_to_see' => aussie_lap_csv_value($row, array('Things To See')),
-                'extra_riding' => aussie_lap_csv_value($row, array('Extra Riding / Access')),
-                'priority' => aussie_lap_csv_value($row, array('Priority')),
-                'google' => aussie_lap_csv_value($row, array('Google Link', 'Google Maps Link')),
-                'petrol' => aussie_lap_csv_value($row, array('Petrol', 'Petrol Stop')),
-                'petrol_distance' => aussie_lap_csv_value($row, array('Petrol Distance From')),
-                'accommodation' => aussie_lap_csv_value($row, array('Accommodation')),
-                'type' => aussie_lap_csv_value($row, array('Accommodation Type')),
-                'cost' => aussie_lap_csv_value($row, array('Approximate Cost', 'Accommodation Cost')),
-                'address' => aussie_lap_csv_value($row, array('Address', 'Accommodation Address')),
-                'phone' => aussie_lap_csv_value($row, array('Phone', 'Accommodation Phone')),
-                'website' => aussie_lap_csv_value($row, array('Accommodation Web Link', 'Accommodation Website')),
-                'booking' => aussie_lap_csv_value($row, array('Booking Link', 'Accommodation Booking Link')),
-                'latitude' => $latitude,
-                'longitude' => $longitude,
-                'change_note' => aussie_lap_csv_value($row, array('Itinerary Change Note'))
-            );
+            // The first row for a day carries its itinerary fields.
+            if (!isset($grouped_days[$day])) {
+                $date = aussie_lap_csv_value($row, array('Dates', 'Date'));
+
+                if ($date !== '' && aussie_lap_import_date($date) === '') {
+                    $errors[] = 'Day ' . $day .
+                        ': Invalid date format or date value: ' . $date;
+                }
+
+                $nontravel = aussie_lap_csv_value(
+                    $row,
+                    array('Non-Travel Day', 'Non-Travel')
+                );
+
+                $day_type = aussie_lap_csv_value($row, array('Day Type'));
+
+                if ($day_type !== '') {
+                    $day_type_options = array(
+                        'travel day' => 'Travel Day',
+                        'rest day' => 'Rest Day',
+                        'at sea' => 'At Sea',
+                        'port day' => 'Port Day',
+                        'activity day' => 'Activity Day'
+                    );
+
+                    $day_type_key = strtolower(trim(preg_replace('/\s+/', ' ', $day_type)));
+
+                    if (!isset($day_type_options[$day_type_key])) {
+                        $errors[] = 'Day ' . $day . ': Invalid Day Type "' .
+                            $day_type . '". Use Travel Day, Rest Day, At Sea, Port Day or Activity Day.';
+                    } else {
+                        $day_type = $day_type_options[$day_type_key];
+                    }
+                }
+
+                if ($day_type === '') {
+                    $legacy_nontravel = strtolower(trim($nontravel));
+
+                    if (in_array($legacy_nontravel, array('1', 'yes', 'true', 'y'), true)) {
+                        $day_type = 'Rest Day';
+                    } elseif (in_array($legacy_nontravel, array('', '0', 'no', 'false', 'n'), true)) {
+                        $day_type = 'Travel Day';
+                    } else {
+                        $errors[] = 'Day ' . $day .
+                            ': Invalid Non-Travel Day value "' . $nontravel . '". Use Yes or No.';
+                        $day_type = 'Travel Day';
+                    }
+                }
+
+                $latitude = aussie_lap_csv_value($row, array('Latitude'));
+                $longitude = aussie_lap_csv_value($row, array('Longitude'));
+
+                if (
+                    $latitude !== '' &&
+                    (
+                        !is_numeric($latitude) ||
+                        (float) $latitude < -90 ||
+                        (float) $latitude > 90
+                    )
+                ) {
+                    $errors[] = 'Day ' . $day . ': Latitude must be between -90 and 90.';
+                }
+
+                if (
+                    $longitude !== '' &&
+                    (
+                        !is_numeric($longitude) ||
+                        (float) $longitude < -180 ||
+                        (float) $longitude > 180
+                    )
+                ) {
+                    $errors[] = 'Day ' . $day . ': Longitude must be between -180 and 180.';
+                }
+
+                if (
+                    ($latitude === '' && $longitude !== '') ||
+                    ($latitude !== '' && $longitude === '')
+                ) {
+                    $warnings[] = 'Day ' . $day . ': Only one coordinate has been supplied.';
+                }
+
+                $km = aussie_lap_csv_value(
+                    $row,
+                    array('Kilometres', 'Kilometers', 'KM', 'Distance')
+                );
+
+                if ($km !== '' && (!is_numeric($km) || (float) $km < 0)) {
+                    $errors[] = 'Day ' . $day . ': Distance must be numeric and cannot be negative.';
+                }
+
+                $grouped_days[$day] = array(
+                    'day' => $day,
+                    'date' => $date,
+                    'depart' => aussie_lap_csv_value($row, array('Depart', 'Starting Location')),
+                    'arrive' => aussie_lap_csv_value($row, array('Arrive', 'Destination')),
+                    'km' => $km,
+                    'route' => aussie_lap_csv_value($row, array('Route Deviations')),
+                    'nontravel' => $nontravel,
+                    'day_type' => $day_type,
+                    'notes' => aussie_lap_csv_value($row, array('Travel Notes', 'Travels Notes')),
+                    'things_to_see' => aussie_lap_csv_value($row, array('Things To See')),
+                    'extra_riding' => aussie_lap_csv_value($row, array('Extra Riding / Access')),
+                    'priority' => aussie_lap_csv_value($row, array('Priority')),
+                    'google' => aussie_lap_csv_value($row, array('Google Link', 'Google Maps Link')),
+                    'petrol' => aussie_lap_csv_value($row, array('Petrol', 'Petrol Stop')),
+                    'petrol_distance' => aussie_lap_csv_value($row, array('Petrol Distance From')),
+                    'accommodation' => aussie_lap_csv_value($row, array('Accommodation')),
+                    'type' => aussie_lap_csv_value($row, array('Accommodation Type')),
+                    'cost' => aussie_lap_csv_value($row, array('Approximate Cost', 'Accommodation Cost')),
+                    'address' => aussie_lap_csv_value($row, array('Address', 'Accommodation Address')),
+                    'phone' => aussie_lap_csv_value($row, array('Phone', 'Accommodation Phone')),
+                    'website' => aussie_lap_csv_value($row, array('Accommodation Web Link', 'Accommodation Website')),
+                    'booking' => aussie_lap_csv_value($row, array('Booking Link', 'Accommodation Booking Link')),
+                    'latitude' => $latitude,
+                    'longitude' => $longitude,
+                    'change_note' => aussie_lap_csv_value($row, array('Itinerary Change Note')),
+                    'route_points_supplied' => false,
+                    'route_points' => array()
+                );
+            } elseif (!$has_route_data) {
+                $errors[] = 'Duplicate day number ' . $day .
+                    ' on CSV row ' . $line_number .
+                    ' without route-point information.';
+            }
+
+            if ($has_route_data) {
+                $grouped_days[$day]['route_points_supplied'] = true;
+
+                if (
+                    $route_sequence !== '' &&
+                    preg_match('/^[0-9]+$/', $route_sequence) &&
+                    (int) $route_sequence > 0 &&
+                    in_array($route_type, array('Start', 'Via', 'Destination'), true) &&
+                    $route_location !== ''
+                ) {
+                    $grouped_days[$day]['route_points'][] = array(
+                        'sequence' => (int) $route_sequence,
+                        'type' => $route_type,
+                        'location' => $route_location,
+                        'latitude' => $route_latitude,
+                        'longitude' => $route_longitude
+                    );
+                }
+            }
         }
+
+        foreach ($grouped_days as $day => &$day_record) {
+            if (empty($day_record['route_points_supplied'])) {
+                continue;
+            }
+
+            $points = $day_record['route_points'];
+
+            usort($points, function ($a, $b) {
+                return $a['sequence'] <=> $b['sequence'];
+            });
+
+            $sequences = array_column($points, 'sequence');
+
+            if (count($sequences) !== count(array_unique($sequences))) {
+                $errors[] = 'Day ' . $day . ': Route Sequence values must be unique.';
+            }
+
+            $types = array_column($points, 'type');
+
+            if (
+                count($types) < 2 ||
+                $types[0] !== 'Start' ||
+                end($types) !== 'Destination' ||
+                count(array_filter($types, function ($type) {
+                    return $type === 'Start';
+                })) !== 1 ||
+                count(array_filter($types, function ($type) {
+                    return $type === 'Destination';
+                })) !== 1
+            ) {
+                $errors[] = 'Day ' . $day .
+                    ': Route points must contain one Start first, zero or more Via points, and one Destination last.';
+            }
+
+            $day_record['route_points'] = $points;
+            $day_record['via_points'] = array_values(array_filter(
+                $points,
+                function ($point) {
+                    return $point['type'] === 'Via';
+                }
+            ));
+        }
+
+        unset($day_record);
+
+        $rows = array_values($grouped_days);
+        usort($rows, function ($a, $b) {
+            return $a['day'] <=> $b['day'];
+        });
     }
 
     fclose($handle);
@@ -2773,7 +3230,6 @@ add_action('admin_post_aussie_lap_preview_import', function () {
         $errors[] = 'No itinerary records were found in the CSV file.';
     }
 
-    // Save the preview, including any validation errors or warnings.
     $token = wp_generate_password(24, false);
 
     set_transient(
@@ -2783,7 +3239,7 @@ add_action('admin_post_aussie_lap_preview_import', function () {
             'adventure_id' => $adventure_id,
             'rows' => $rows,
             'errors' => $errors,
-            'warnings' => $warnings
+            'warnings' => array_values(array_unique($warnings))
         ),
         30 * MINUTE_IN_SECONDS
     );
@@ -2791,7 +3247,6 @@ add_action('admin_post_aussie_lap_preview_import', function () {
     wp_safe_redirect(admin_url('admin.php?page=aussie-lap-import'));
     exit;
 });
-
 
 /**
  * Cancel and reset the itinerary import preview.
@@ -2999,6 +3454,112 @@ add_action('admin_post_aussie_lap_confirm_import', function () {
         ) {
             $confirmation_errors[] = 'Day ' . $day . ' contains an invalid longitude.';
         }
+
+        // Independently validate optional route-point data before importing.
+        if (
+            !array_key_exists('route_points_supplied', $row) ||
+            !is_bool($row['route_points_supplied']) ||
+            !isset($row['route_points']) ||
+            !is_array($row['route_points'])
+        ) {
+            $confirmation_errors[] = 'Day ' . $day . ' contains invalid route-point data.';
+        } elseif (!$row['route_points_supplied']) {
+            if (!empty($row['route_points'])) {
+                $confirmation_errors[] = 'Day ' . $day . ' contains unexpected route points.';
+            }
+        } else {
+            $sequences = array();
+            $types = array();
+            $valid_points = true;
+
+            foreach ($row['route_points'] as $point) {
+                if (
+                    !is_array($point) ||
+                    !isset($point['sequence'], $point['type'], $point['location'],
+                        $point['latitude'], $point['longitude']) ||
+                    !is_int($point['sequence']) ||
+                    $point['sequence'] < 1 ||
+                    !is_string($point['type']) ||
+                    !in_array($point['type'], array('Start', 'Via', 'Destination'), true) ||
+                    !is_string($point['location']) ||
+                    trim($point['location']) === '' ||
+                    !is_string($point['latitude']) ||
+                    !is_string($point['longitude'])
+                ) {
+                    $confirmation_errors[] = 'Day ' . $day . ' contains an invalid route point.';
+                    $valid_points = false;
+                    continue;
+                }
+
+                $sequences[] = $point['sequence'];
+                $types[] = $point['type'];
+
+                if (
+                    ($point['latitude'] === '' && $point['longitude'] !== '') ||
+                    ($point['latitude'] !== '' && $point['longitude'] === '')
+                ) {
+                    $confirmation_errors[] = 'Day ' . $day . ' has a route point with incomplete coordinates.';
+                    $valid_points = false;
+                }
+
+                if (
+                    $point['latitude'] !== '' &&
+                    (
+                        !is_numeric($point['latitude']) ||
+                        (float) $point['latitude'] < -90 ||
+                        (float) $point['latitude'] > 90
+                    )
+                ) {
+                    $confirmation_errors[] = 'Day ' . $day . ' has a route point with an invalid latitude.';
+                    $valid_points = false;
+                }
+
+                if (
+                    $point['longitude'] !== '' &&
+                    (
+                        !is_numeric($point['longitude']) ||
+                        (float) $point['longitude'] < -180 ||
+                        (float) $point['longitude'] > 180
+                    )
+                ) {
+                    $confirmation_errors[] = 'Day ' . $day . ' has a route point with an invalid longitude.';
+                    $valid_points = false;
+                }
+            }
+
+            if (
+                count($sequences) !== count($row['route_points']) ||
+                count($sequences) !== count(array_unique($sequences))
+            ) {
+                $confirmation_errors[] = 'Day ' . $day . ' has missing or duplicate route sequence values.';
+                $valid_points = false;
+            }
+
+            if ($valid_points) {
+                $sorted_points = $row['route_points'];
+                usort($sorted_points, function ($a, $b) {
+                    return $a['sequence'] <=> $b['sequence'];
+                });
+
+                $sorted_types = array_column($sorted_points, 'type');
+
+                if (
+                    count($sorted_types) < 2 ||
+                    $sorted_types[0] !== 'Start' ||
+                    end($sorted_types) !== 'Destination' ||
+                    count(array_filter($sorted_types, function ($type) {
+                        return $type === 'Start';
+                    })) !== 1 ||
+                    count(array_filter($sorted_types, function ($type) {
+                        return $type === 'Destination';
+                    })) !== 1
+                ) {
+                    $confirmation_errors[] = 'Day ' . $day .
+                        ' must have one Start first, zero or more Via points, and one Destination last.';
+                }
+            }
+        }
+
     }
 
     if (!empty($confirmation_errors)) {
@@ -3131,6 +3692,38 @@ add_action('admin_post_aussie_lap_confirm_import', function () {
 	        $errors[] = 'Day ' . $day . ': Could not save metadata field ' . $key . '.';
 	    }
 	}
+
+        // Preserve existing via points unless this CSV explicitly supplies route points.
+        if ($row['route_points_supplied']) {
+            $via_points = array();
+            $sorted_route_points = $row['route_points'];
+
+            usort($sorted_route_points, function ($a, $b) {
+                return $a['sequence'] <=> $b['sequence'];
+            });
+
+            foreach ($sorted_route_points as $point) {
+                if ($point['type'] !== 'Via') {
+                    continue;
+                }
+
+                $via_points[] = array(
+                    'sequence' => (int) $point['sequence'],
+                    'location' => sanitize_text_field($point['location']),
+                    'latitude' => $point['latitude'],
+                    'longitude' => $point['longitude']
+                );
+            }
+
+            update_post_meta($post_id, '_lap_route_via_points', $via_points);
+
+            $saved_via_points = get_post_meta($post_id, '_lap_route_via_points', true);
+
+            if ($saved_via_points !== $via_points) {
+                $meta_failed = true;
+                $errors[] = 'Day ' . $day . ': Could not save route via points.';
+            }
+        }
 
 	if ($meta_failed) {
 	    $failed++;
@@ -5232,3 +5825,106 @@ function aussie_lap_stop_admin_instructions() {
     <?php
 }
 add_action('admin_notices', 'aussie_lap_stop_admin_instructions');
+
+
+/**
+ * Display administration instructions for Adventures.
+ */
+function aussie_lap_adventure_admin_instructions() {
+
+    $screen = get_current_screen();
+
+    if (!$screen || $screen->id !== 'edit-lap_adventure') {
+        return;
+    }
+
+    ?>
+    <div class="notice notice-info" style="padding: 12px 16px;">
+
+        <h2>Managing Adventures</h2>
+
+        <p>
+            Create an Adventure before adding itinerary stops, places of
+            interest, photos, updates or other trip information. Each
+            Adventure represents a separate trip or journey.
+        </p>
+
+        <p>
+            <a href="<?php echo esc_url(admin_url('post-new.php?post_type=lap_adventure')); ?>"
+               class="button button-primary">
+                Add New Adventure
+            </a>
+        </p>
+
+        <h3>Creating an Adventure</h3>
+
+        <ol>
+            <li>
+                <strong>WordPress Title:</strong> Enter a title in the
+                main title field. This identifies the Adventure in the
+                administration area.
+            </li>
+            <li>
+                <strong>Trip Title:</strong> In Adventure Details, enter
+                the name displayed throughout your website, such as
+                Around Australia or Mediterranean Cruise.
+            </li>
+            <li>
+                <strong>Activity Names:</strong> Set the singular and
+                plural descriptions used for activities, such as
+                travel day and travel days, or cruise day and cruise days.
+            </li>
+            <li>
+                <strong>Adventure Description:</strong> Enter a short
+                description of the type of trip.
+            </li>
+            <li>
+                <strong>Map Type:</strong> Select Road Adventure, Cruise
+                or Standard Itinerary to control the map features.
+            </li>
+            <li>
+                <strong>Starting Location:</strong> Enter the starting
+                location and, if available, its latitude and longitude.
+            </li>
+            <li>
+                <strong>GPX Tracks &amp; Activities:</strong> Enable this
+                option if you want to display GPX tracks on the Adventure's
+                maps. You can attach tracks to the Adventure and individual
+                itinerary stops.
+            </li>
+            <li>
+                <strong>Countdown:</strong> Enter the Adventure start date
+                and optional time to display a countdown.
+            </li>
+            <li>
+                <strong>Page Assignments:</strong> Select the WordPress
+                pages used for the introduction, itinerary, route map,
+                updates, places, food and drink, and photo gallery.
+            </li>
+            <li>
+                <strong>Distance and Currency:</strong> Choose the distance
+                unit and accommodation currency used for this Adventure.
+            </li>
+        </ol>
+
+        <h3>Adding Trip Content</h3>
+
+        <p>
+            After creating the Adventure, add its itinerary stops, places
+            of interest, venues, photos and updates using the corresponding
+            sections in Trip Manager. Make sure each item is associated
+            with the correct Adventure.
+        </p>
+
+        <h3>Publishing</h3>
+
+        <p>
+            Save the Adventure as a draft while preparing it. Publish it
+            when its details are ready. You can continue updating the
+            Adventure as your plans develop.
+        </p>
+
+    </div>
+    <?php
+}
+add_action('admin_notices', 'aussie_lap_adventure_admin_instructions');

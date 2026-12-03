@@ -73,13 +73,34 @@ When GPX support is enabled for an Adventure, its assigned tracks are displayed 
 
 Tracks associated with itinerary stops or cruise excursions can also be opened from their corresponding itinerary or excursion details. View on Map returns to the map, highlights the selected track and zooms to its extent.
 
-== CSV resources ==
+== CSV Import and Export ==
 
-The plugin repository includes an itinerary CSV template and an import guide in the `resources` directory.
+Trip Manager supports importing and exporting Adventure itineraries using CSV files.
 
-Itinerary CSV uploads are limited to 2 MB.
+The itinerary importer validates CSV data and provides a preview before applying changes. It can create new itinerary stops or update existing stops by matching day numbers within the selected Adventure.
 
-The Previous Adventures photo CSV importer has separate limits of 5 MB per file and 5,000 data rows.
+Administrators can also export an existing Adventure itinerary as a CSV file for backup, editing or reuse.
+
+The itinerary CSV template and import guide are included in the plugin repository's `resources` directory.
+
+Itinerary CSV limits:
+* Maximum file size: 2 MB.
+* Maximum: 5,000 CSV data rows. This is a row limit, not a limit on itinerary days.
+
+The itinerary template includes five optional route-point columns:
+* Route Sequence
+* Route Point Type
+* Route Point
+* Route Point Latitude
+* Route Point Longitude
+
+These columns support one Start point, zero or more Via points, and one Destination point per itinerary day. Multiple route-point rows for the same day are grouped into one itinerary stop. The first route-point row must contain the Day number; subsequent route-point rows may leave Day blank to inherit the preceding Day number, or repeat it.
+
+Existing CSV files remain compatible. If route-point data is not supplied, existing saved via points are preserved. If route-point data is supplied, it replaces the saved via points for that day.
+
+The Previous Adventures photo CSV importer has separate limits:
+* Maximum file size: 5 MB.
+* Maximum: 5,000 data rows.
 
 == External services ==
 

@@ -174,15 +174,18 @@ CSV files must be placed in the plugin's `data` directory on the server. The imp
 
 Trip Manager provides CSV importing for itinerary stops and Previous Adventure photos.
 
-### Itinerary CSV Import
+### Itinerary CSV Import and Export
 
-Use **Import Itinerary** to preview and import itinerary information.
+Use **Import Itinerary** to preview and import itinerary information. The same administration page also provides **Export Existing Itinerary**, allowing you to download an Adventure's current itinerary as a CSV file for backup, editing or reuse.
 
-The CSV template is available in the plugin's `resources` directory.
+The CSV template and import guide are available in the plugin's `resources` directory.
 
-The importer supports up to 200 data rows and a maximum file size of 2 MB.
+Import limits:
 
-The `Day` heading is required. Day numbers must be positive integers and unique within the CSV.
+- Maximum CSV file size: 2 MB.
+- Maximum **5,000 CSV data rows**. This is a row limit, not a limit on itinerary days.
+
+The `Day` heading is required. Day numbers must be positive integers. A day can appear on multiple rows when those rows contain route-point information; the rows are grouped into one itinerary stop.
 
 The importer validates the data and displays a preview before changes are applied. Review the preview carefully before confirming the import.
 
@@ -196,6 +199,30 @@ Supported Day Types include:
 
 The older `Non-Travel Day` field is also supported for compatibility when a Day Type is not supplied.
 
+#### Route Points and Via Points
+
+Five optional columns support ordered route points within an itinerary day:
+
+- `Route Sequence` — the order of the point in the route.
+- `Route Point Type` — `Start`, `Via` or `Destination`.
+- `Route Point` — the point's location name or description.
+- `Route Point Latitude` — optional GPS latitude.
+- `Route Point Longitude` — optional GPS longitude.
+
+When route-point data is supplied, each route must contain:
+
+1. One `Start` point.
+2. Zero or more `Via` points.
+3. One `Destination` point.
+
+Use `Route Sequence` to define their order. Each route point occupies its own CSV row. Multiple rows with the same Day number are grouped into one itinerary stop; they do not create additional itinerary days. The first route-point row for a day must contain its Day number. Subsequent route-point rows may leave Day blank to inherit the preceding Day number, or repeat the Day number.
+
+Latitude and longitude must either both be supplied or both be blank. Supplied coordinates must be valid.
+
+For example, one itinerary day could contain a Start at Walloon, Via points at Esk and Kilcoy, and a Destination at Gympie.
+
+Existing CSV files remain compatible. The route-point columns are optional. If route-point columns are blank or omitted, existing saved via points are preserved. If route-point data is supplied, it replaces the saved via points for that day. Supplying only Start and Destination points therefore clears any saved via points.
+
 #### Important: Updating Existing Itinerary Stops
 
 An imported row updates an existing stop when its day number matches a stop in the selected Adventure. Otherwise, a new stop is created.
@@ -206,7 +233,8 @@ When an existing stop is updated:
 - Its content is replaced by the imported Travel Notes.
 - Its status is set to Published.
 - Its imported itinerary fields are updated.
-- Blank CSV fields can replace existing values with blank values.
+- Blank CSV itinerary fields can replace existing values with blank values.
+- Existing via points are preserved when route-point data is not supplied.
 
 Do not use an incomplete CSV to make routine changes to existing stops. Check that the file contains all the information you want to retain before confirming an import.
 

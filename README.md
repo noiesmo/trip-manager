@@ -85,27 +85,39 @@ Some shortcodes can identify an Adventure automatically from the current WordPre
 
 See the [Shortcode Reference](docs/SHORTCODE-REFERENCE.md) for all available shortcodes and parameters.
 
-## CSV Importing
+## CSV Importing and Exporting
 
-Trip Manager includes two separate CSV import workflows.
+Trip Manager includes separate itinerary CSV import and export workflows, as well as a Previous Adventure photo importer.
 
-### Itinerary Import
+### Itinerary CSV Import and Export
 
-The itinerary importer provides validation and a preview before changes are applied.
+The itinerary importer validates the CSV and provides a preview before changes are applied. The export function lets administrators download an Adventure's existing itinerary as a CSV file for backup, editing or reuse.
 
 Included resources:
 
-- `resources/itinerary-import-template-v2.csv` — example CSV template.
-- `resources/itinerary-csv-import-guide-v2.pdf` — CSV import instructions.
+- `resources/itinerary-import-template-v2.csv` — CSV template with optional route-point columns.
+- `resources/itinerary-csv-import-guide-v2.pdf` — itinerary CSV import instructions.
 
 Limits:
 
 - Maximum file size: 2 MB.
-- Maximum: 200 data rows.
+- Maximum: **5,000 CSV data rows**. This is a row limit, not a limit on itinerary days.
 
-An import can update existing itinerary stops as well as create new ones. Existing stops are updated by matching day number within the selected Adventure. Blank imported fields can replace existing values.
+An import can create new itinerary stops or update existing stops by matching day number within the selected Adventure.
 
-Always review the CSV preview carefully before confirming an import.
+The five optional route-point columns are:
+
+- `Route Sequence`
+- `Route Point Type`
+- `Route Point`
+- `Route Point Latitude`
+- `Route Point Longitude`
+
+Route-point data uses one CSV row per point. Each route must contain one Start point, zero or more Via points, and one Destination point, ordered by Route Sequence. Multiple rows for the same day are grouped into one itinerary stop. The first route-point row for a day must contain its Day number; subsequent route-point rows may leave Day blank to inherit the preceding Day number, or repeat the Day number.
+
+Existing CSV files remain compatible. If route-point columns are blank or omitted, existing saved via points are preserved. If route-point data is supplied, it replaces the saved via points for that day. Existing Adventures without via points continue to export as one conventional row per day.
+
+Blank itinerary fields can replace existing values when an import updates a stop. Always review the CSV preview carefully before confirming an import.
 
 ### Previous Adventure Photo Import
 

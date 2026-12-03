@@ -137,17 +137,17 @@ Custom content types can have their own capabilities. A site using customised ro
 
 Do not assume that every user who can edit ordinary WordPress posts can access every Trip Manager administration screen.
 
-## 5. Itinerary CSV Import
+## 5. Itinerary CSV Import and Export
 
-The **Import Itinerary** screen allows an administrator or authorised editor to preview and import itinerary information.
+The **Import Itinerary** screen allows an administrator or authorised editor to preview and import itinerary information. The same screen provides **Export Existing Itinerary**, which downloads an Adventure's current itinerary as a CSV file for backup, editing or reuse.
 
 ### File Requirements
 
 - CSV format.
 - Maximum file size: 2 MB.
-- Maximum: 200 data rows.
+- Maximum **5,000 CSV data rows**. This is a row limit, not a limit on itinerary days.
 - A `Day` or `Day Number` heading is required.
-- Day numbers must be positive integers and unique within the CSV.
+- Day numbers must be positive integers.
 
 The importer recognises the headings in the supplied itinerary template and supported aliases.
 
@@ -163,15 +163,16 @@ A PDF explanation is also provided:
 
 The importer validates the CSV before applying changes.
 
-The preview displays the first 10 rows. Review the preview and any validation messages before confirming the import.
+The preview displays the imported itinerary information. Review the preview and any validation messages before confirming the import.
 
 The importer checks values including:
 
-- Day numbers and duplicates.
+- Day numbers and repeated day numbers used for route-point rows.
 - Dates and date formats.
 - Day Types.
 - Distance values.
 - GPS coordinates.
+- Route-point sequence, type and location.
 - Required and optional fields.
 
 Supported Day Types are:
@@ -182,13 +183,35 @@ Supported Day Types are:
 - Port Day
 - Activity Day
 
+The older `Non-Travel Day` field is also supported for compatibility when a Day Type is not supplied.
+
+### Route Points and Via Points
+
+Five optional CSV columns support ordered route points within an itinerary day:
+
+- `Route Sequence`
+- `Route Point Type`
+- `Route Point`
+- `Route Point Latitude`
+- `Route Point Longitude`
+
+When route-point data is supplied, each route must contain one `Start` point, zero or more `Via` points, and one `Destination` point. The `Route Sequence` value determines their order.
+
+Each route point occupies a separate CSV row. Rows with the same Day number are grouped into one itinerary stop; they do not create additional itinerary days. The first route-point row for a day must contain its Day number. Subsequent route-point rows may leave Day blank to inherit the preceding Day number, or repeat the Day number.
+
+Latitude and longitude must either both be supplied or both be blank. Supplied coordinates must be valid.
+
+The route-point columns are optional, so existing CSV files remain compatible. If route-point columns are blank or omitted, existing saved via points are preserved. If route-point data is supplied, it replaces the saved via points for that day. Supplying only Start and Destination points clears any saved via points.
+
 ### Important: Existing Stops Are Updated
 
 The importer matches existing itinerary stops by day number within the selected Adventure.
 
 A matching stop is updated. A day number that does not already exist creates a new stop.
 
-When an existing stop is updated, imported values replace existing values. Blank CSV cells can clear existing information. The stop title and content are also replaced, and the stop is set to Published.
+When an existing stop is updated, imported itinerary values replace existing values. Blank itinerary CSV cells can clear existing information. The stop title and content are also replaced, and the stop is set to Published.
+
+Existing via points are preserved when route-point data is not supplied. When route-point data is supplied, the imported Via points replace the saved Via points for that day.
 
 Always use a complete and carefully reviewed CSV when updating an existing itinerary.
 
