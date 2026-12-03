@@ -12,6 +12,16 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+
+/**
+ * Add a PayPal donation link to the Plugins screen.
+ */
+function trip_manager_add_donation_link($links) {
+    $links[] = '<a href="https://paypal.me/MichaelNoiesen" target="_blank" rel="noopener noreferrer">' . esc_html__('Donate', 'trip-manager') . '</a>';
+    return $links;
+}
+add_filter('plugin_action_links_' . plugin_basename(__FILE__), 'trip_manager_add_donation_link');
+
 /**
  * Decode HTML entities in text supplied to map popups.
  */

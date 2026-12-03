@@ -2,6 +2,7 @@
 Contributors: Michael Noiesen
 Tags: trips, travel, itinerary, adventure, maps, motorcycle, cruise, road trip
 Stable tag: 1.0.1
+Donate link: https://paypal.me/MichaelNoiesen
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
