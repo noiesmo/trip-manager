@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
 /**
  * Enqueue Previous Adventures assets only when its shortcode is present.
  */
-function lap_previous_enqueue_display_assets() {
+function aussie_lap_previous_enqueue_display_assets() {
 
     if (!is_singular()) {
         return;
@@ -92,7 +92,7 @@ function lap_previous_enqueue_display_assets() {
         true
     );
 }
-add_action('wp_enqueue_scripts', 'lap_previous_enqueue_display_assets');
+add_action('wp_enqueue_scripts', 'aussie_lap_previous_enqueue_display_assets');
 
 
 /**
@@ -101,7 +101,7 @@ add_action('wp_enqueue_scripts', 'lap_previous_enqueue_display_assets');
  * Usage:
  * [aussie_lap_previous_adventures trip="new-zealand-2026"]
  */
-function lap_previous_adventures_shortcode($atts) {
+function aussie_lap_previous_adventures_shortcode($atts) {
 
     $atts = shortcode_atts(
         array(
@@ -242,7 +242,8 @@ function lap_previous_adventures_shortcode($atts) {
 
             <?php if (trim($trip->post_content) !== '') : ?>
                 <div class="lap-previous-introduction">
-                    <?php echo apply_filters('the_content', $trip->post_content); ?>
+                    <?php // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Uses the WordPress core the_content filter.
+                    echo wp_kses_post(apply_filters('the_content', $trip->post_content)); ?>
                 </div>
             <?php endif; ?>
 
@@ -368,13 +369,13 @@ function lap_previous_adventures_shortcode($atts) {
                                     data-date="<?php echo esc_attr($item['date']); ?>"
                                     aria-label="<?php echo esc_attr('Enlarge ' . $item['title']); ?>"
                                 >
-                                    <?php echo $thumbnail; ?>
+                                    <?php echo wp_kses_post($thumbnail); ?>
                                     <span class="lap-previous-photo-hint">Click to enlarge</span>
                                 </button>
 
                             <?php else : ?>
 
-                                <?php echo $thumbnail; ?>
+                                <?php echo wp_kses_post($thumbnail); ?>
 
                             <?php endif; ?>
 
@@ -426,5 +427,5 @@ function lap_previous_adventures_shortcode($atts) {
 }
 add_shortcode(
     'aussie_lap_previous_adventures',
-    'lap_previous_adventures_shortcode'
+    'aussie_lap_previous_adventures_shortcode'
 );

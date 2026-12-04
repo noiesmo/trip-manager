@@ -820,6 +820,7 @@ aussie_lap_sort_venues_by_route($venues);
                                     <?php
                                     echo wp_kses_post(
                                         apply_filters(
+                                            // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Uses the WordPress core the_content filter.
                                             'the_content',
                                             $venue->post_content
                                         )

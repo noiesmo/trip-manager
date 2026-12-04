@@ -654,6 +654,7 @@ function aussie_lap_facebook_acquire_publish_lock($post_id) {
      *
      * This prevents deleting a newer lock created by another request.
      */
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Atomic deletion ensures an expired lock is removed only if its value has not changed since inspection.
     $deleted = $wpdb->query(
         $wpdb->prepare(
             "DELETE FROM {$wpdb->options}
@@ -725,6 +726,7 @@ function aussie_lap_facebook_release_publish_lock(
     }
 
     // Delete only the exact lock owned by this request.
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Atomic deletion prevents this request from removing a newer lock owned by another request.
     $deleted = $wpdb->query(
         $wpdb->prepare(
             "DELETE FROM {$wpdb->options}
@@ -876,10 +878,12 @@ function aussie_lap_facebook_check_publish_eligibility(
 function aussie_lap_facebook_handle_admin_confirmation() {
 
     // Require POST.
-    if (
-        !isset($_SERVER['REQUEST_METHOD']) ||
-        $_SERVER['REQUEST_METHOD'] !== 'POST'
-    ) {
+    $request_method = isset($_SERVER['REQUEST_METHOD']) &&
+        is_string($_SERVER['REQUEST_METHOD'])
+        ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']))
+        : '';
+
+    if ($request_method !== 'POST') {
         wp_die('Invalid request method.');
     }
 
@@ -888,7 +892,7 @@ function aussie_lap_facebook_handle_admin_confirmation() {
         wp_die('You are not permitted to perform this action.');
     }
 
-    $post_id = isset($_POST['post_id'])
+    $post_id = isset($_POST['post_id']) && is_scalar($_POST['post_id'])
         ? absint(wp_unslash($_POST['post_id']))
         : 0;
 
@@ -916,10 +920,8 @@ function aussie_lap_facebook_handle_admin_confirmation() {
     }
 
     // Verify the WordPress security nonce.
-    $nonce = isset($_POST['aussie_lap_confirm_nonce'])
-        ? sanitize_text_field(
-            wp_unslash($_POST['aussie_lap_confirm_nonce'])
-        )
+    $nonce = isset($_POST['aussie_lap_confirm_nonce']) && is_scalar($_POST['aussie_lap_confirm_nonce'])
+        ? sanitize_text_field(wp_unslash($_POST['aussie_lap_confirm_nonce']))
         : '';
 
     if (
@@ -932,10 +934,9 @@ function aussie_lap_facebook_handle_admin_confirmation() {
     }
 
     // Retrieve the one-time confirmation token.
-    $confirmation_token = isset($_POST['confirmation_token'])
-        ? sanitize_text_field(
-            wp_unslash($_POST['confirmation_token'])
-        )
+    $confirmation_token = isset($_POST['confirmation_token']) &&
+        is_scalar($_POST['confirmation_token'])
+        ? sanitize_text_field(wp_unslash($_POST['confirmation_token']))
         : '';
 
     if ($confirmation_token === '') {
@@ -961,19 +962,7 @@ function aussie_lap_facebook_handle_admin_confirmation() {
     }
 
     // Remove expired confirmation claims.
-    global $wpdb;
-
-    $claim_prefix = 'aussie_lap_fb_confirm_claim_';
-
-    $wpdb->query(
-        $wpdb->prepare(
-            "DELETE FROM {$wpdb->options}
-            WHERE option_name LIKE %s
-            AND CAST(option_value AS UNSIGNED) < %d",
-            $wpdb->esc_like($claim_prefix) . '%',
-            time() - (15 * MINUTE_IN_SECONDS)
-        )
-    );
+    aussie_lap_facebook_cleanup_expired_claims();
 
     // Atomically claim this confirmation token.
     $claim_name = $claim_prefix .
@@ -1112,10 +1101,12 @@ add_action(
  */
 function aussie_lap_facebook_handle_public_confirmation() {
 
-    if (
-        !isset($_SERVER['REQUEST_METHOD']) ||
-        $_SERVER['REQUEST_METHOD'] !== 'POST'
-    ) {
+    $request_method = isset($_SERVER['REQUEST_METHOD']) &&
+        is_string($_SERVER['REQUEST_METHOD'])
+        ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']))
+        : '';
+
+    if ($request_method !== 'POST') {
         wp_die('Invalid request method.');
     }
 
@@ -1123,7 +1114,7 @@ function aussie_lap_facebook_handle_public_confirmation() {
         wp_die('You are not permitted to perform this action.');
     }
 
-    $post_id = isset($_POST['post_id'])
+    $post_id = isset($_POST['post_id']) && is_scalar($_POST['post_id'])
         ? absint(wp_unslash($_POST['post_id']))
         : 0;
 
@@ -1135,10 +1126,8 @@ function aussie_lap_facebook_handle_public_confirmation() {
         wp_die('You cannot edit this Trip Update.');
     }
 
-    $nonce = isset($_POST['aussie_lap_public_confirm_nonce'])
-        ? sanitize_text_field(
-            wp_unslash($_POST['aussie_lap_public_confirm_nonce'])
-        )
+    $nonce = isset($_POST['aussie_lap_public_confirm_nonce']) && is_scalar($_POST['aussie_lap_public_confirm_nonce'])
+        ? sanitize_text_field(wp_unslash($_POST['aussie_lap_public_confirm_nonce']))
         : '';
 
     if (
@@ -1150,10 +1139,9 @@ function aussie_lap_facebook_handle_public_confirmation() {
         wp_die('Security verification failed. Please try again.');
     }
 
-    $confirmation_token = isset($_POST['confirmation_token'])
-        ? sanitize_text_field(
-            wp_unslash($_POST['confirmation_token'])
-        )
+    $confirmation_token = isset($_POST['confirmation_token']) &&
+        is_scalar($_POST['confirmation_token'])
+        ? sanitize_text_field(wp_unslash($_POST['confirmation_token']))
         : '';
 
     if ($confirmation_token === '') {
@@ -1178,19 +1166,7 @@ function aussie_lap_facebook_handle_public_confirmation() {
     }
 
     // Remove expired confirmation claims.
-    global $wpdb;
-
-    $claim_prefix = 'aussie_lap_fb_confirm_claim_';
-
-    $wpdb->query(
-        $wpdb->prepare(
-            "DELETE FROM {$wpdb->options}
-            WHERE option_name LIKE %s
-            AND CAST(option_value AS UNSIGNED) < %d",
-            $wpdb->esc_like($claim_prefix) . '%',
-            time() - (15 * MINUTE_IN_SECONDS)
-        )
-    );
+    aussie_lap_facebook_cleanup_expired_claims();
 
     // Use a namespaced hash so public and test confirmations cannot collide.
     $claim_name = $claim_prefix .
@@ -1354,8 +1330,10 @@ function aussie_lap_facebook_render_dashboard() {
     ));
 
     // Read selected Adventure.
-    $selected_adventure_id = isset($_GET['adventure_id'])
-        ? absint(wp_unslash($_GET['adventure_id']))
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only GET parameter; scalar value is unslashed and validated below.
+    $raw_selected_adventure_id = $_GET['adventure_id'] ?? '';
+    $selected_adventure_id = is_scalar($raw_selected_adventure_id)
+        ? absint(wp_unslash($raw_selected_adventure_id))
         : 0;
 
     if (
@@ -1549,8 +1527,10 @@ function aussie_lap_facebook_publishing_confirmation_page() {
         wp_die('You are not permitted to access this page.');
     }
 
-    $post_id = isset($_GET['post_id'])
-        ? absint(wp_unslash($_GET['post_id']))
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only GET parameter; scalar value is unslashed and validated below.
+    $raw_confirmation_post_id = $_GET['post_id'] ?? '';
+    $post_id = is_scalar($raw_confirmation_post_id)
+        ? absint(wp_unslash($raw_confirmation_post_id))
         : 0;
 
     echo '<div class="wrap">';
@@ -1562,10 +1542,12 @@ function aussie_lap_facebook_publishing_confirmation_page() {
     }
     echo '<h1>Facebook Publishing Confirmation</h1>';
 // Display the result of a previous public publishing attempt.
-if (isset($_GET['public_confirmation'])) {
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only status parameter; scalar value is unslashed and sanitised below.
+$raw_public_confirmation = $_GET['public_confirmation'] ?? '';
+if (is_scalar($raw_public_confirmation) && $raw_public_confirmation !== '') {
 
     $public_confirmation_status = sanitize_key(
-        wp_unslash($_GET['public_confirmation'])
+        wp_unslash($raw_public_confirmation)
     );
 
     $public_result_name = 'aussie_lap_fb_public_result_' .
@@ -1635,15 +1617,17 @@ if (isset($_GET['public_confirmation'])) {
 }
 
 // Display the result of a previous confirmation attempt.
-if (isset($_GET['confirmation'])) {
+// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only status parameter; scalar value is unslashed and sanitised below.
+$raw_confirmation = $_GET['confirmation'] ?? '';
+if (is_scalar($raw_confirmation) && $raw_confirmation !== '') {
 
     $confirmation_status = sanitize_key(
-        wp_unslash($_GET['confirmation'])
+        wp_unslash($raw_confirmation)
     );
 
     $result_name = 'aussie_lap_fb_result_' .
         get_current_user_id() . '_' .
-        absint($_GET['post_id'] ?? 0);
+        $post_id;
 
     $confirmation_result = get_transient($result_name);
 
@@ -1999,16 +1983,17 @@ function aussie_lap_facebook_cleanup_expired_claims() {
 
     $claim_prefix = 'aussie_lap_fb_confirm_claim_';
 
-    $expired_claims = $wpdb->get_col(
-        $wpdb->prepare(
-            "SELECT option_name
-             FROM {$wpdb->options}
-             WHERE option_name LIKE %s
-             AND CAST(option_value AS UNSIGNED) < %d",
-            $wpdb->esc_like($claim_prefix) . '%',
-            time() - 15 * MINUTE_IN_SECONDS
-        )
+    $expired_claims_query = $wpdb->prepare(
+        "SELECT option_name
+         FROM {$wpdb->options}
+         WHERE option_name LIKE %s
+         AND CAST(option_value AS UNSIGNED) < %d",
+        $wpdb->esc_like($claim_prefix) . '%',
+        time() - 15 * MINUTE_IN_SECONDS
     );
+
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- This scheduled cleanup uses a prepared options-table query; delete_option() handles cache invalidation.
+    $expired_claims = $wpdb->get_col($expired_claims_query);
 
     foreach ($expired_claims as $claim_name) {
         delete_option($claim_name);

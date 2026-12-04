@@ -41,9 +41,21 @@ function aussie_lap_facebook_connection_page() {
         'order'          => 'ASC',
     ));
 
-    $adventure_id = absint(
-        $_POST['adventure_id'] ?? $_GET['adventure_id'] ?? 0
-    );
+    $request_adventure_id = 0;
+
+    if (isset($_POST['adventure_id']) && is_scalar($_POST['adventure_id'])) {
+        $request_adventure_id = sanitize_text_field(wp_unslash($_POST['adventure_id']));
+    } elseif (isset($_GET['adventure_id']) && is_scalar($_GET['adventure_id'])) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- GET is used only to select an Adventure for this admin page; no action is performed.
+        $request_adventure_id = sanitize_text_field(wp_unslash($_GET['adventure_id']));
+    }
+
+    $adventure_id = absint($request_adventure_id);
+
+    $request_method = isset($_SERVER['REQUEST_METHOD']) &&
+        is_string($_SERVER['REQUEST_METHOD'])
+        ? sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']))
+        : '';
 
     if (
         !$adventure_id ||
@@ -60,7 +72,8 @@ function aussie_lap_facebook_connection_page() {
     // Save the Facebook Page ID for the selected Adventure.
     if (
         isset($_POST['aussie_lap_fb_save_page_id']) &&
-        $_SERVER['REQUEST_METHOD'] === 'POST'
+        is_scalar($_POST['aussie_lap_fb_save_page_id']) &&
+        $request_method === 'POST'
     ) {
 
         check_admin_referer(
@@ -68,9 +81,10 @@ function aussie_lap_facebook_connection_page() {
             'aussie_lap_fb_page_id_nonce'
         );
 
-        $submitted_page_id = sanitize_text_field(
-            wp_unslash($_POST['aussie_lap_fb_page_id'] ?? '')
-        );
+        $submitted_page_id = isset($_POST['aussie_lap_fb_page_id']) &&
+            is_scalar($_POST['aussie_lap_fb_page_id'])
+            ? sanitize_text_field(wp_unslash($_POST['aussie_lap_fb_page_id']))
+            : '';
 
         if (!$adventure_id) {
 
@@ -98,7 +112,8 @@ function aussie_lap_facebook_connection_page() {
     // Test the Facebook connection for the selected Adventure.
     if (
         isset($_POST['aussie_lap_fb_test']) &&
-        $_SERVER['REQUEST_METHOD'] === 'POST'
+        is_scalar($_POST['aussie_lap_fb_test']) &&
+        $request_method === 'POST'
     ) {
 
         check_admin_referer(

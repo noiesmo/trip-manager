@@ -114,6 +114,7 @@ function aussie_lap_render_combined_venue($venue, $distance_unit, $adventure_id)
                 <div class="lap-venue-description">
                     <?php
                     echo wp_kses_post(
+                        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Uses the WordPress core the_content filter.
                         apply_filters('the_content', $venue->post_content)
                     );
                     ?>

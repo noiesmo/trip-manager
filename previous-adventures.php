@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
 /**
  * Register the independent Previous Adventures content types.
  */
-function lap_previous_register_post_types() {
+function aussie_lap_previous_register_post_types() {
 
     register_post_type('lap_previous_trip', array(
         'labels' => array(
@@ -54,30 +54,30 @@ function lap_previous_register_post_types() {
         'rewrite'      => false,
     ));
 }
-add_action('init', 'lap_previous_register_post_types');
+add_action('init', 'aussie_lap_previous_register_post_types');
 
 
 /**
  * Add the Previous Adventure Media details editor.
  */
-function lap_previous_add_media_metaboxes() {
+function aussie_lap_previous_add_media_metaboxes() {
 
     add_meta_box(
         'lap_previous_media_details',
         'Previous Adventure Media Details',
-        'lap_previous_media_details_html',
+        'aussie_lap_previous_media_details_html',
         'lap_previous_media',
         'normal',
         'high'
     );
 }
-add_action('add_meta_boxes_lap_previous_media', 'lap_previous_add_media_metaboxes');
+add_action('add_meta_boxes_lap_previous_media', 'aussie_lap_previous_add_media_metaboxes');
 
 
 /**
  * Display the media details editor.
  */
-function lap_previous_media_details_html($post) {
+function aussie_lap_previous_media_details_html($post) {
 
     wp_nonce_field(
         'lap_previous_save_media',
@@ -213,7 +213,7 @@ function lap_previous_media_details_html($post) {
 /**
  * Load the WordPress Media Library selector on the media editor only.
  */
-function lap_previous_admin_media_scripts($hook) {
+function aussie_lap_previous_admin_media_scripts($hook) {
 
     if (!in_array($hook, array('post.php', 'post-new.php'), true)) {
         return;
@@ -286,13 +286,13 @@ JS;
 
     wp_add_inline_script('media-editor', $script);
 }
-add_action('admin_enqueue_scripts', 'lap_previous_admin_media_scripts');
+add_action('admin_enqueue_scripts', 'aussie_lap_previous_admin_media_scripts');
 
 
 /**
  * Save Previous Adventure Media details.
  */
-function lap_previous_save_media_details($post_id) {
+function aussie_lap_previous_save_media_details($post_id) {
 
     if (
         !isset($_POST['lap_previous_media_nonce']) ||
@@ -419,30 +419,30 @@ function lap_previous_save_media_details($post_id) {
         delete_post_meta($post_id, '_lap_previous_longitude');
     }
 }
-add_action('save_post_lap_previous_media', 'lap_previous_save_media_details');
+add_action('save_post_lap_previous_media', 'aussie_lap_previous_save_media_details');
 
 
 /**
  * Add the Previous Adventure details editor.
  */
-function lap_previous_add_trip_metaboxes() {
+function aussie_lap_previous_add_trip_metaboxes() {
 
     add_meta_box(
         'lap_previous_trip_details',
         'Previous Adventure Details',
-        'lap_previous_trip_details_html',
+        'aussie_lap_previous_trip_details_html',
         'lap_previous_trip',
         'normal',
         'high'
     );
 }
-add_action('add_meta_boxes_lap_previous_trip', 'lap_previous_add_trip_metaboxes');
+add_action('add_meta_boxes_lap_previous_trip', 'aussie_lap_previous_add_trip_metaboxes');
 
 
 /**
  * Display Previous Adventure details.
  */
-function lap_previous_trip_details_html($post) {
+function aussie_lap_previous_trip_details_html($post) {
 
     wp_nonce_field(
         'lap_previous_save_trip',
@@ -493,7 +493,7 @@ function lap_previous_trip_details_html($post) {
 /**
  * Save Previous Adventure details.
  */
-function lap_previous_save_trip_details($post_id) {
+function aussie_lap_previous_save_trip_details($post_id) {
 
     if (
         !isset($_POST['lap_previous_trip_nonce']) ||
@@ -535,13 +535,13 @@ function lap_previous_save_trip_details($post_id) {
         delete_post_meta($post_id, '_lap_previous_end_date');
     }
 }
-add_action('save_post_lap_previous_trip', 'lap_previous_save_trip_details');
+add_action('save_post_lap_previous_trip', 'aussie_lap_previous_save_trip_details');
 
 
 /**
  * Register the Previous Adventures CSV importer.
  */
-function lap_previous_register_import_menu() {
+function aussie_lap_previous_register_import_menu() {
 
     add_submenu_page(
         'aussie-lap-manager',
@@ -549,16 +549,16 @@ function lap_previous_register_import_menu() {
         'Import Previous Adventure Photos',
         'edit_posts',
         'lap-previous-import',
-        'lap_previous_import_page'
+        'aussie_lap_previous_import_page'
     );
 }
-add_action('admin_menu', 'lap_previous_register_import_menu', 20);
+add_action('admin_menu', 'aussie_lap_previous_register_import_menu', 20);
 
 
 /**
  * Display the Previous Adventures CSV importer.
  */
-function lap_previous_import_page() {
+function aussie_lap_previous_import_page() {
 
     if (!current_user_can('edit_posts')) {
         return;
@@ -669,7 +669,7 @@ function lap_previous_import_page() {
 /**
  * Process a Previous Adventures CSV import.
  */
-function lap_previous_process_csv_import() {
+function aussie_lap_previous_process_csv_import() {
 
     if (!current_user_can('edit_posts')) {
         wp_die('Permission denied.');
@@ -725,8 +725,7 @@ function lap_previous_process_csv_import() {
         wp_die('The CSV file exceeds the maximum permitted size of 5 MB.');
     }
 
-    global $wpdb;
-
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Opens the validated plugin CSV file for streaming CSV parsing.
     $handle = fopen($csv_path, 'r');
 
     if (!$handle) {
@@ -736,6 +735,7 @@ function lap_previous_process_csv_import() {
     $headers = fgetcsv($handle);
 
     if (!$headers) {
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the CSV stream before reporting a validation error.
         fclose($handle);
         wp_die('The CSV file is empty.');
     }
@@ -752,6 +752,7 @@ function lap_previous_process_csv_import() {
     );
 
     if ($headers !== $required_headers) {
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the CSV stream before reporting a validation error.
         fclose($handle);
         wp_die('The CSV headings do not match the required format.');
     }
@@ -825,24 +826,32 @@ function lap_previous_process_csv_import() {
 
         foreach ($expected_basenames as $expected_basename) {
 
-            $like_pattern = '%' . $wpdb->esc_like('/' . $expected_basename);
+            $attachments = get_posts(array(
+                'post_type'              => 'attachment',
+                'post_status'            => 'inherit',
+                'posts_per_page'         => -1,
+                'fields'                 => 'ids',
+                'no_found_rows'          => true,
+                'update_post_meta_cache' => true,
+                'meta_query'             => array(
+                    array(
+                        'key'     => '_wp_attached_file',
+                        'value'   => '/' . $expected_basename,
+                        'compare' => 'LIKE',
+                    ),
+                ),
+            ));
 
-            $attachments = $wpdb->get_results(
-                $wpdb->prepare(
-                    "SELECT p.ID, pm.meta_value AS attached_file
-                     FROM {$wpdb->posts} p
-                     INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID
-                     WHERE p.post_type = 'attachment'
-                     AND pm.meta_key = '_wp_attached_file'
-                     AND pm.meta_value LIKE %s",
-                    $like_pattern
-                )
-            );
+            foreach ($attachments as $attachment_id_candidate) {
 
-            foreach ($attachments as $attachment) {
+                $attached_file = get_post_meta(
+                    $attachment_id_candidate,
+                    '_wp_attached_file',
+                    true
+                );
 
-                if (basename($attachment->attached_file) === $expected_basename) {
-                    $attachment_id = absint($attachment->ID);
+                if (basename($attached_file) === $expected_basename) {
+                    $attachment_id = absint($attachment_id_candidate);
                     break 2;
                 }
             }
@@ -936,6 +945,7 @@ function lap_previous_process_csv_import() {
         $imported++;
     }
 
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the CSV stream before reporting a validation error.
     fclose($handle);
 
     set_transient(
@@ -956,18 +966,34 @@ function lap_previous_process_csv_import() {
     );
     exit;
 }
-add_action('admin_post_lap_previous_import_csv', 'lap_previous_process_csv_import');
+add_action('admin_post_lap_previous_import_csv', 'aussie_lap_previous_process_csv_import');
 
 
 /**
  * Display the CSV import result.
  */
-function lap_previous_import_result_notice() {
+function aussie_lap_previous_import_result_notice() {
+
+    // Read-only redirect parameters used only to display the import result.
+    $raw_result_page = '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only GET parameter; it does not perform an action.
+    if (isset($_GET['page']) && is_scalar($_GET['page'])) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only parameter used only to select the import-result notice.
+        $raw_result_page = wp_unslash($_GET['page']);
+    }
+    $result_page = sanitize_key($raw_result_page);
+
+    $raw_imported = '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only GET parameter; it does not perform an action.
+    if (isset($_GET['imported']) && is_scalar($_GET['imported'])) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only parameter used only to control the import-result notice.
+        $raw_imported = wp_unslash($_GET['imported']);
+    }
+    $imported = sanitize_text_field($raw_imported);
 
     if (
-        !isset($_GET['page'], $_GET['imported']) ||
-        $_GET['page'] !== 'lap-previous-import' ||
-        $_GET['imported'] !== '1'
+        $result_page !== 'lap-previous-import' ||
+        $imported !== '1'
     ) {
         return;
     }
@@ -1018,13 +1044,13 @@ function lap_previous_import_result_notice() {
 
     <?php
 }
-add_action('admin_notices', 'lap_previous_import_result_notice');
+add_action('admin_notices', 'aussie_lap_previous_import_result_notice');
 
 
 /**
  * Add useful columns to the Previous Adventure Media list.
  */
-function lap_previous_media_columns($columns) {
+function aussie_lap_previous_media_columns($columns) {
 
     $new_columns = array();
 
@@ -1042,13 +1068,13 @@ function lap_previous_media_columns($columns) {
 
     return $new_columns;
 }
-add_filter('manage_lap_previous_media_posts_columns', 'lap_previous_media_columns');
+add_filter('manage_lap_previous_media_posts_columns', 'aussie_lap_previous_media_columns');
 
 
 /**
  * Populate the Previous Adventure Media list columns.
  */
-function lap_previous_media_column_content($column, $post_id) {
+function aussie_lap_previous_media_column_content($column, $post_id) {
 
     switch ($column) {
 
@@ -1125,7 +1151,7 @@ function lap_previous_media_column_content($column, $post_id) {
 }
 add_action(
     'manage_lap_previous_media_posts_custom_column',
-    'lap_previous_media_column_content',
+    'aussie_lap_previous_media_column_content',
     10,
     2
 );
@@ -1134,22 +1160,22 @@ add_action(
 /**
  * Make Previous Adventure Media sortable by capture date.
  */
-function lap_previous_media_sortable_columns($columns) {
+function aussie_lap_previous_media_sortable_columns($columns) {
 
     $columns['lap_previous_captured'] = 'lap_previous_captured';
 
     return $columns;
 }
 add_filter(
-    'manage_edit-lap_previous_media_sortable_columns',
-    'lap_previous_media_sortable_columns'
+    'manage_edit-aussie_lap_previous_media_sortable_columns',
+    'aussie_lap_previous_media_sortable_columns'
 );
 
 
 /**
  * Apply capture-date sorting to the Previous Adventure Media list.
  */
-function lap_previous_media_admin_orderby($query) {
+function aussie_lap_previous_media_admin_orderby($query) {
 
     if (
         !is_admin() ||
@@ -1165,4 +1191,4 @@ function lap_previous_media_admin_orderby($query) {
         $query->set('orderby', 'meta_value');
     }
 }
-add_action('pre_get_posts', 'lap_previous_media_admin_orderby');
+add_action('pre_get_posts', 'aussie_lap_previous_media_admin_orderby');

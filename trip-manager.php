@@ -5,6 +5,8 @@
  * Version: 1.0.1
  * Author: Michael Noiesen
  * Author URI: https://github.com/noiesmo
+ * License: GPL-2.0-or-later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: trip-manager
  */
 
@@ -14,13 +16,40 @@ if (!defined('ABSPATH')) {
 
 
 /**
+ * Safely allow the HTML required for WordPress page dropdowns.
+ */
+function aussie_lap_kses_page_dropdown($html) {
+    return wp_kses($html, array(
+        'select' => array(
+            'name' => true,
+            'id' => true,
+            'class' => true,
+            'multiple' => true,
+            'disabled' => true,
+            'required' => true,
+            'tabindex' => true,
+            'aria-describedby' => true,
+            'aria-label' => true,
+            'data-*' => true,
+        ),
+        'option' => array(
+            'value' => true,
+            'selected' => true,
+            'class' => true,
+            'disabled' => true,
+            'data-*' => true,
+        ),
+    ));
+}
+
+/**
  * Add a PayPal donation link to the Plugins screen.
  */
-function trip_manager_add_donation_link($links) {
+function aussie_lap_trip_manager_add_donation_link($links) {
     $links[] = '<a href="https://paypal.me/MichaelNoiesen" target="_blank" rel="noopener noreferrer">' . esc_html__('Donate', 'trip-manager') . '</a>';
     return $links;
 }
-add_filter('plugin_action_links_' . plugin_basename(__FILE__), 'trip_manager_add_donation_link');
+add_filter('plugin_action_links_' . plugin_basename(__FILE__), 'aussie_lap_trip_manager_add_donation_link');
 
 /**
  * Decode HTML entities in text supplied to map popups.
@@ -613,7 +642,8 @@ function aussie_lap_manager_dashboard() {
 		    <th><label for="introduction_page_id">Introduction Page</label></th>
 		    <td>
 		        <?php
-		        echo wp_dropdown_pages(array(
+		        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
+		        echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
 		            'name' => 'introduction_page_id',
 		            'id' => 'introduction_page_id',
 		            'selected' => absint($details['introduction_page_id']),
@@ -621,7 +651,7 @@ function aussie_lap_manager_dashboard() {
 		            'option_none_value' => '0',
 		            'post_status' => 'publish',
 		            'echo' => false,
-		        ));
+		        )));
 		        ?>
 		    </td>
 		</tr>
@@ -630,7 +660,8 @@ function aussie_lap_manager_dashboard() {
 		    <th><label for="itinerary_page_id">Itinerary Page</label></th>
 		    <td>
 		        <?php
-		        echo wp_dropdown_pages(array(
+		        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
+		        echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
 		            'name' => 'itinerary_page_id',
 		            'id' => 'itinerary_page_id',
 		            'selected' => absint($details['itinerary_page_id']),
@@ -638,7 +669,7 @@ function aussie_lap_manager_dashboard() {
 		            'option_none_value' => '0',
 		            'post_status' => 'publish',
 		            'echo' => false,
-		        ));
+		        )));
 		        ?>
 		    </td>
 		</tr>
@@ -647,7 +678,8 @@ function aussie_lap_manager_dashboard() {
 		    <th><label for="route_map_page_id">Route &amp; Map Page</label></th>
 		    <td>
 		        <?php
-		        echo wp_dropdown_pages(array(
+		        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
+		        echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
 		            'name' => 'route_map_page_id',
 		            'id' => 'route_map_page_id',
 		            'selected' => absint($details['route_map_page_id']),
@@ -655,7 +687,7 @@ function aussie_lap_manager_dashboard() {
 		            'option_none_value' => '0',
 		            'post_status' => 'publish',
 		            'echo' => false,
-		        ));
+		        )));
 		        ?>
 		    </td>
 		</tr>
@@ -664,7 +696,8 @@ function aussie_lap_manager_dashboard() {
 		    <th><label for="photo_gallery_page_id">Photo Gallery Page</label></th>
 		    <td>
 		        <?php
-		        echo wp_dropdown_pages(array(
+		        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
+		        echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
 		            'name' => 'photo_gallery_page_id',
 		            'id' => 'photo_gallery_page_id',
 		            'selected' => absint($details['photo_gallery_page_id']),
@@ -672,7 +705,7 @@ function aussie_lap_manager_dashboard() {
 		            'option_none_value' => '0',
 		            'post_status' => 'publish',
 		            'echo' => false,
-		        ));
+		        )));
 		        ?>
 		    </td>
 		</tr>
@@ -680,7 +713,8 @@ function aussie_lap_manager_dashboard() {
 	            <th><label for="trip_updates_page_id">Updates Page</label></th>
 	            <td>
 	                <?php
-	                echo wp_dropdown_pages(array(
+	                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
+	                echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
 	                    'name' => 'trip_updates_page_id',
 	                    'id' => 'trip_updates_page_id',
 	                    'selected' => absint($details['trip_updates_page_id']),
@@ -688,7 +722,7 @@ function aussie_lap_manager_dashboard() {
 	                    'option_none_value' => '0',
 	                    'post_status' => 'publish',
 	                    'echo' => false,
-	                ));
+	                )));
 	                ?>
 	            </td>
 	        </tr>
@@ -697,7 +731,8 @@ function aussie_lap_manager_dashboard() {
 	            <th><label for="places_to_see_page_id">Places to See Page</label></th>
 	            <td>
 	                <?php
-	                echo wp_dropdown_pages(array(
+	                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
+	                echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
 	                    'name' => 'places_to_see_page_id',
 	                    'id' => 'places_to_see_page_id',
 	                    'selected' => absint($details['places_to_see_page_id']),
@@ -705,7 +740,7 @@ function aussie_lap_manager_dashboard() {
 	                    'option_none_value' => '0',
 	                    'post_status' => 'publish',
 	                    'echo' => false,
-	                ));
+	                )));
 	                ?>
 	            </td>
 	        </tr>
@@ -714,7 +749,8 @@ function aussie_lap_manager_dashboard() {
                     <th><label for="food_drink_venues_page_id">Food &amp; Drink Venues Page</label></th>
                     <td>
                         <?php
-                        echo wp_dropdown_pages(array(
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
+                        echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
                             'name' => 'food_drink_venues_page_id',
                             'id' => 'food_drink_venues_page_id',
                             'selected' => absint($details['food_drink_venues_page_id']),
@@ -722,7 +758,7 @@ function aussie_lap_manager_dashboard() {
                             'option_none_value' => '0',
                             'post_status' => 'publish',
                             'echo' => false,
-                        ));
+                        )));
                         ?>
 
                     </td>
@@ -785,7 +821,10 @@ function aussie_lap_manager_dashboard() {
 	 */
 	function aussie_lap_save_adventure_details($post_id) {
 
-	    if (!isset($_POST['aussie_lap_adventure_details_nonce'])) {
+	    if (
+                !isset($_POST['aussie_lap_adventure_details_nonce']) ||
+                !is_scalar($_POST['aussie_lap_adventure_details_nonce'])
+            ) {
 	        return;
 	    }
 
@@ -828,7 +867,7 @@ function aussie_lap_manager_dashboard() {
 	    );
 
 	    foreach ($text_fields as $field) {
-	        $details[$field] = isset($_POST[$field])
+	        $details[$field] = isset($_POST[$field]) && is_scalar($_POST[$field])
 	            ? sanitize_text_field(wp_unslash($_POST[$field]))
 	            : '';
 	    }
@@ -859,25 +898,22 @@ function aussie_lap_manager_dashboard() {
                 $details['map_type'] = $default_map_type;
             }
 
-            $details['trip_website_url'] = isset($_POST['trip_website_url'])
+            $details['trip_website_url'] = isset($_POST['trip_website_url']) && is_scalar($_POST['trip_website_url'])
 	        ? esc_url_raw(wp_unslash($_POST['trip_website_url']))
 	        : '';
 
 	    // Save optional starting location name.
-	    $details['starting_location_name'] = isset($_POST['starting_location_name'])
+	    $details['starting_location_name'] = isset($_POST['starting_location_name']) && is_scalar($_POST['starting_location_name'])
 	        ? sanitize_text_field(wp_unslash($_POST['starting_location_name']))
 	        : '';
 
 	    // Save and validate starting coordinates.
-	    $latitude_raw = $_POST['starting_location_latitude'] ?? '';
-	    $longitude_raw = $_POST['starting_location_longitude'] ?? '';
-
-	    $latitude = is_scalar($latitude_raw)
-	        ? trim((string) wp_unslash($latitude_raw))
+	    $latitude = isset($_POST['starting_location_latitude']) && is_scalar($_POST['starting_location_latitude'])
+	        ? trim(sanitize_text_field(wp_unslash($_POST['starting_location_latitude'])))
 	        : '';
 
-	    $longitude = is_scalar($longitude_raw)
-	        ? trim((string) wp_unslash($longitude_raw))
+	    $longitude = isset($_POST['starting_location_longitude']) && is_scalar($_POST['starting_location_longitude'])
+	        ? trim(sanitize_text_field(wp_unslash($_POST['starting_location_longitude'])))
 	        : '';
 
 	    $details['starting_location_latitude'] =
@@ -891,37 +927,37 @@ function aussie_lap_manager_dashboard() {
 	            : '';
 
 
-	$details['introduction_page_id'] = isset($_POST['introduction_page_id'])
-	    ? absint($_POST['introduction_page_id'])
+	$details['introduction_page_id'] = isset($_POST['introduction_page_id']) && is_scalar($_POST['introduction_page_id'])
+	    ? absint(wp_unslash($_POST['introduction_page_id']))
 	    : 0;
 
-	$details['itinerary_page_id'] = isset($_POST['itinerary_page_id'])
-	    ? absint($_POST['itinerary_page_id'])
+	$details['itinerary_page_id'] = isset($_POST['itinerary_page_id']) && is_scalar($_POST['itinerary_page_id'])
+	    ? absint(wp_unslash($_POST['itinerary_page_id']))
 	    : 0;
 
-	$details['route_map_page_id'] = isset($_POST['route_map_page_id'])
-	    ? absint($_POST['route_map_page_id'])
+	$details['route_map_page_id'] = isset($_POST['route_map_page_id']) && is_scalar($_POST['route_map_page_id'])
+	    ? absint(wp_unslash($_POST['route_map_page_id']))
 	    : 0;
 
-	$details['photo_gallery_page_id'] = isset($_POST['photo_gallery_page_id'])
-	    ? absint($_POST['photo_gallery_page_id'])
+	$details['photo_gallery_page_id'] = isset($_POST['photo_gallery_page_id']) && is_scalar($_POST['photo_gallery_page_id'])
+	    ? absint(wp_unslash($_POST['photo_gallery_page_id']))
 	    : 0;
 
 
-	    $details['trip_updates_page_id'] = isset($_POST['trip_updates_page_id'])
-	        ? absint($_POST['trip_updates_page_id'])
+	    $details['trip_updates_page_id'] = isset($_POST['trip_updates_page_id']) && is_scalar($_POST['trip_updates_page_id'])
+	        ? absint(wp_unslash($_POST['trip_updates_page_id']))
 	        : 0;
 
-	    $details['places_to_see_page_id'] = isset($_POST['places_to_see_page_id'])
-	        ? absint($_POST['places_to_see_page_id'])
+	    $details['places_to_see_page_id'] = isset($_POST['places_to_see_page_id']) && is_scalar($_POST['places_to_see_page_id'])
+	        ? absint(wp_unslash($_POST['places_to_see_page_id']))
 	        : 0;
-	    $details['food_drink_venues_page_id'] = isset($_POST['food_drink_venues_page_id'])
-	        ? absint($_POST['food_drink_venues_page_id'])
+	    $details['food_drink_venues_page_id'] = isset($_POST['food_drink_venues_page_id']) && is_scalar($_POST['food_drink_venues_page_id'])
+	        ? absint(wp_unslash($_POST['food_drink_venues_page_id']))
 	        : 0;
 
 	    $details['track_distance'] = isset($_POST['track_distance']) ? 1 : 0;
 
-	    $distance_unit = isset($_POST['distance_unit'])
+	    $distance_unit = isset($_POST['distance_unit']) && is_scalar($_POST['distance_unit'])
 	        ? sanitize_text_field(wp_unslash($_POST['distance_unit']))
 	        : 'km';
 
@@ -929,7 +965,7 @@ function aussie_lap_manager_dashboard() {
 	        ? $distance_unit
 	        : 'km';
 
-	    $currency = isset($_POST['accommodation_currency'])
+	    $currency = isset($_POST['accommodation_currency']) && is_scalar($_POST['accommodation_currency'])
 	        ? sanitize_text_field(wp_unslash($_POST['accommodation_currency']))
 	        : 'AUD';
 
@@ -940,7 +976,7 @@ function aussie_lap_manager_dashboard() {
 	        : 'AUD';
 
 		// Save adventure countdown date.
-		$countdown_date = isset($_POST['countdown_date'])
+		$countdown_date = isset($_POST['countdown_date']) && is_scalar($_POST['countdown_date'])
 		    ? sanitize_text_field(wp_unslash($_POST['countdown_date']))
 		    : '';
 
@@ -960,7 +996,7 @@ function aussie_lap_manager_dashboard() {
 		$details['countdown_date'] = $countdown_date;
 
 		// Save optional adventure countdown time.
-		$countdown_time = isset($_POST['countdown_time'])
+		$countdown_time = isset($_POST['countdown_time']) && is_scalar($_POST['countdown_time'])
 		    ? sanitize_text_field(wp_unslash($_POST['countdown_time']))
 		    : '';
 
@@ -969,21 +1005,31 @@ function aussie_lap_manager_dashboard() {
 		    : '';
 
 	    // Save the GPX display setting. Existing Adventures default to disabled.
-            if (isset($_POST['enable_gpx_tracks_present'])) {
-                $details['enable_gpx_tracks'] =
-                    !empty($_POST['enable_gpx_tracks']) ? 1 : 0;
-            } else {
-                $details['enable_gpx_tracks'] = (
-                    is_array($existing_adventure_details)
-                    && !empty($existing_adventure_details['enable_gpx_tracks'])
-                ) ? 1 : 0;
-            }
+              if (isset($_POST['enable_gpx_tracks_present'])) {
+                  $enable_gpx_tracks = isset($_POST['enable_gpx_tracks']) && is_scalar($_POST['enable_gpx_tracks'])
+                      ? sanitize_text_field(wp_unslash($_POST['enable_gpx_tracks']))
+                      : '';
 
-            // Save whole-adventure GPX attachments.
+                  $details['enable_gpx_tracks'] = ('1' === $enable_gpx_tracks) ? 1 : 0;
+              } else {
+                  $details['enable_gpx_tracks'] = (
+                      is_array($existing_adventure_details)
+                      && !empty($existing_adventure_details['enable_gpx_tracks'])
+                  ) ? 1 : 0;
+              }
+
+              // Save whole-adventure GPX attachments.
             if (isset($_POST['adventure_gpx_present'])) {
-                $submitted_gpx_ids = isset($_POST['adventure_gpx_ids'])
-                    ? wp_unslash($_POST['adventure_gpx_ids'])
-                    : array();
+                if (isset($_POST['adventure_gpx_ids']) && is_array($_POST['adventure_gpx_ids'])) {
+                      // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each submitted ID is validated by aussie_lap_sanitize_gpx_attachment_ids() below.
+                      $submitted_gpx_ids = wp_unslash($_POST['adventure_gpx_ids']);
+                  } else {
+                      $submitted_gpx_ids = array();
+                  }
+
+                if (!is_array($submitted_gpx_ids)) {
+                    $submitted_gpx_ids = array();
+                }
 
                 $details['adventure_gpx_ids'] =
                     aussie_lap_sanitize_gpx_attachment_ids($submitted_gpx_ids);
@@ -1159,7 +1205,7 @@ function aussie_lap_save_stop_adventure($post_id) {
     }
 
     $adventure_id = isset($_POST['lap_adventure_id'])
-        ? absint($_POST['lap_adventure_id'])
+        ? absint(wp_unslash($_POST['lap_adventure_id']))
         : 0;
 
     if (
@@ -1331,7 +1377,11 @@ function aussie_lap_save_stop_fields($post_id) {
         return;
     }
 
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+    if (
+        (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) ||
+        wp_is_post_revision($post_id) ||
+        get_post_type($post_id) !== 'lap_stop'
+    ) {
         return;
     }
 
@@ -1354,12 +1404,13 @@ function aussie_lap_save_stop_fields($post_id) {
 
     foreach ($fields as $field => $sanitizer) {
 
-        if (isset($_POST[$field])) {
+        if (isset($_POST[$field]) && is_scalar($_POST[$field])) {
 
-            $value = call_user_func(
-                $sanitizer,
-                wp_unslash($_POST[$field])
-            );
+            // Each field uses the sanitiser defined in the fields map above.
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The scalar POST value is unslashed here and passed immediately to its field-specific sanitiser.
+            $raw_value = wp_unslash($_POST[$field]);
+
+            $value = call_user_func($sanitizer, $raw_value);
 
             update_post_meta($post_id, '_' . $field, $value);
         }
@@ -1624,7 +1675,11 @@ function aussie_lap_save_extra_stop_fields($post_id) {
         return;
     }
 
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+    if (
+        (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) ||
+        wp_is_post_revision($post_id) ||
+        get_post_type($post_id) !== 'lap_stop'
+    ) {
         return;
     }
 
@@ -1648,11 +1703,12 @@ function aussie_lap_save_extra_stop_fields($post_id) {
 
     foreach ($fields as $field => $sanitizer) {
 
-        if (isset($_POST[$field])) {
-            $value = call_user_func(
-                $sanitizer,
-                wp_unslash($_POST[$field])
-            );
+        if (isset($_POST[$field]) && is_scalar($_POST[$field])) {
+            // Each field uses the sanitiser defined in the fields map above.
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The scalar POST value is unslashed here and passed immediately to its field-specific sanitiser.
+            $raw_value = wp_unslash($_POST[$field]);
+
+            $value = call_user_func($sanitizer, $raw_value);
 
             update_post_meta($post_id, '_' . $field, $value);
         }
@@ -1667,7 +1723,7 @@ function aussie_lap_save_extra_stop_fields($post_id) {
         'Activity Day'
     );
 
-    if (isset($_POST['lap_day_type'])) {
+    if (isset($_POST['lap_day_type']) && is_scalar($_POST['lap_day_type'])) {
         $day_type = sanitize_text_field(
             wp_unslash($_POST['lap_day_type'])
         );
@@ -1950,7 +2006,17 @@ function aussie_lap_trip_details_page() {
             and its public pages as we connect each section.
         </p>
 
-        <?php if (isset($_GET['updated']) && $_GET['updated'] === '1') : ?>
+        <?php
+          // Read-only redirect flag used only to display the success notice.
+          $raw_trip_details_updated = '';
+          // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only GET parameter; it does not perform an action.
+          if (isset($_GET['updated']) && is_scalar($_GET['updated'])) {
+              // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only redirect parameter; it only controls a success notice.
+              $raw_trip_details_updated = wp_unslash($_GET['updated']);
+          }
+          $trip_details_updated = sanitize_text_field(wp_unslash($raw_trip_details_updated));
+          if ($trip_details_updated === '1') :
+          ?>
             <div class="notice notice-success is-dismissible">
                 <p>Trip details saved successfully.</p>
             </div>
@@ -2016,7 +2082,8 @@ function aussie_lap_trip_details_page() {
                     <th scope="row"><label for="trip_updates_page_id">Trip Updates Page</label></th>
                     <td>
                         <?php
-                        echo wp_dropdown_pages(array(
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
+                        echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
                             'name' => 'trip_updates_page_id',
                             'id' => 'trip_updates_page_id',
                             'selected' => absint($details['trip_updates_page_id']),
@@ -2024,7 +2091,7 @@ function aussie_lap_trip_details_page() {
                             'option_none_value' => '0',
                             'post_status' => 'publish',
                             'echo' => false,
-                        ));
+                        )));
                         ?>
                         <p class="description">Select the published page where visitors can read your trip updates.</p>
                     </td>
@@ -2034,7 +2101,8 @@ function aussie_lap_trip_details_page() {
                     <th scope="row"><label for="places_to_see_page_id">Places to See Page</label></th>
                     <td>
                         <?php
-                        echo wp_dropdown_pages(array(
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
+                        echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
                             'name' => 'places_to_see_page_id',
                             'id' => 'places_to_see_page_id',
                             'selected' => absint($details['places_to_see_page_id']),
@@ -2042,7 +2110,7 @@ function aussie_lap_trip_details_page() {
                             'option_none_value' => '0',
                             'post_status' => 'publish',
                             'echo' => false,
-                        ));
+                        )));
                         ?>
                         <p class="description">Select the published page containing your places and attractions.</p>
                     </td>
@@ -2052,7 +2120,8 @@ function aussie_lap_trip_details_page() {
                     <th scope="row"><label for="food_drink_venues_page_id">Food &amp; Drink Venues Page</label></th>
                     <td>
                         <?php
-                        echo wp_dropdown_pages(array(
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
+                        echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
                             'name' => 'food_drink_venues_page_id',
                             'id' => 'food_drink_venues_page_id',
                             'selected' => absint($details['food_drink_venues_page_id']),
@@ -2060,7 +2129,7 @@ function aussie_lap_trip_details_page() {
                             'option_none_value' => '0',
                             'post_status' => 'publish',
                             'echo' => false,
-                        ));
+                        )));
                         ?>
                         <p class="description">Select the published page containing your food and drink venues.</p>
                     </td>
@@ -2451,11 +2520,11 @@ function aussie_lap_import_page() {
             <p>
                 Found <strong><?php echo count($preview['rows']); ?></strong>
                 itinerary days, containing
-                <strong><?php echo array_sum(array_map(function ($row) {
+                <strong><?php echo absint(array_sum(array_map(function ($row) {
                     return isset($row['via_points']) && is_array($row['via_points'])
                         ? count($row['via_points'])
                         : 0;
-                }, $preview['rows'])); ?></strong> route via points.
+                }, $preview['rows']))); ?></strong> route via points.
             </p>
 
             <p>
@@ -2568,8 +2637,8 @@ add_action('admin_post_aussie_lap_export_itinerary', function () {
 
     check_admin_referer('aussie_lap_export_itinerary');
 
-    $adventure_id = isset($_POST['adventure_id'])
-        ? absint($_POST['adventure_id'])
+    $adventure_id = isset($_POST['adventure_id']) && is_scalar($_POST['adventure_id'])
+        ? absint(wp_unslash($_POST['adventure_id']))
         : 0;
 
     $adventure = $adventure_id ? get_post($adventure_id) : null;
@@ -2655,6 +2724,7 @@ add_action('admin_post_aussie_lap_export_itinerary', function () {
     header('Content-Type: text/csv; charset=UTF-8');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
 
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Required to stream the CSV download directly to the browser.
     $output = fopen('php://output', 'w');
 
     if (!$output) {
@@ -2662,6 +2732,7 @@ add_action('admin_post_aussie_lap_export_itinerary', function () {
     }
 
     // UTF-8 BOM helps spreadsheet applications recognise the file encoding.
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- Writes the UTF-8 BOM to the browser download stream.
     fwrite($output, "\xEF\xBB\xBF");
     fputcsv($output, $headers, ',', '"', '');
 
@@ -2812,6 +2883,7 @@ add_action('admin_post_aussie_lap_export_itinerary', function () {
         }
     }
 
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the CSV browser output stream.
     fclose($output);
     exit;
 });
@@ -2824,8 +2896,8 @@ add_action('admin_post_aussie_lap_preview_import', function () {
 
     check_admin_referer('aussie_lap_preview_import');
 
-    $adventure_id = isset($_POST['adventure_id'])
-        ? absint($_POST['adventure_id'])
+    $adventure_id = isset($_POST['adventure_id']) && is_scalar($_POST['adventure_id'])
+        ? absint(wp_unslash($_POST['adventure_id']))
         : 0;
 
     $adventure = $adventure_id ? get_post($adventure_id) : null;
@@ -2846,8 +2918,14 @@ add_action('admin_post_aussie_lap_preview_import', function () {
         wp_die('Please select a CSV file.');
     }
 
-    $upload_error = isset($_FILES['csv_file']['error'])
-        ? (int) $_FILES['csv_file']['error']
+    // Read and sanitise the PHP upload error code.
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- PHP upload error metadata is unslashed and sanitised before numeric validation.
+    $raw_upload_error = isset($_FILES['csv_file']['error']) && is_scalar($_FILES['csv_file']['error'])
+        ? sanitize_text_field(wp_unslash($_FILES['csv_file']['error']))
+        : UPLOAD_ERR_NO_FILE;
+
+    $upload_error = is_numeric($raw_upload_error)
+        ? (int) $raw_upload_error
         : UPLOAD_ERR_NO_FILE;
 
     if ($upload_error !== UPLOAD_ERR_OK) {
@@ -2866,23 +2944,32 @@ add_action('admin_post_aussie_lap_preview_import', function () {
         ));
     }
 
-    if (
-        empty($_FILES['csv_file']['tmp_name']) ||
-        !is_uploaded_file($_FILES['csv_file']['tmp_name'])
-    ) {
+    // Validate the uploaded temporary file path before using it.
+    $tmp_name = '';
+
+    if (isset($_FILES['csv_file']['tmp_name']) && is_string($_FILES['csv_file']['tmp_name'])) {
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- PHP supplies this temporary path; it is unslashed and verified with is_uploaded_file() before use.
+        $tmp_name = wp_unslash($_FILES['csv_file']['tmp_name']);
+    }
+
+    if ($tmp_name === '' || !is_uploaded_file($tmp_name)) {
         wp_die('Please select a valid CSV file.');
     }
 
     $max_file_size = 2 * 1024 * 1024;
 
-    if (
-        !isset($_FILES['csv_file']['size']) ||
-        (int) $_FILES['csv_file']['size'] > $max_file_size
-    ) {
+    // Validate the uploaded file size.
+    // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- PHP upload size metadata is unslashed and sanitised before numeric validation.
+    $raw_file_size = isset($_FILES['csv_file']['size']) && is_scalar($_FILES['csv_file']['size'])
+        ? sanitize_text_field(wp_unslash($_FILES['csv_file']['size']))
+        : '';
+
+    if (!is_numeric($raw_file_size) || (int) $raw_file_size > $max_file_size) {
         wp_die('The CSV file is too large. Maximum allowed size is 2 MB.');
     }
 
-    $handle = fopen($_FILES['csv_file']['tmp_name'], 'r');
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- Opens the validated PHP upload temporary file for CSV parsing.
+    $handle = fopen($tmp_name, 'r');
 
     if (!$handle) {
         wp_die('Unable to read the CSV file.');
@@ -3234,6 +3321,7 @@ add_action('admin_post_aussie_lap_preview_import', function () {
         });
     }
 
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closes the CSV input stream after parsing.
     fclose($handle);
 
     if (empty($rows) && empty($errors)) {
@@ -3291,7 +3379,7 @@ add_action('admin_post_aussie_lap_confirm_import', function () {
         'aussie_lap_import_' . get_current_user_id()
     );
 
-    $token = isset($_POST['token'])
+    $token = isset($_POST['token']) && is_scalar($_POST['token'])
         ? sanitize_text_field(wp_unslash($_POST['token']))
         : '';
 
@@ -3852,7 +3940,11 @@ function aussie_lap_save_sightseeing_fields($post_id) {
         return;
     }
 
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+    if (
+        (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) ||
+        wp_is_post_revision($post_id) ||
+        get_post_type($post_id) !== 'lap_stop'
+    ) {
         return;
     }
 
@@ -3868,12 +3960,12 @@ function aussie_lap_save_sightseeing_fields($post_id) {
 
     foreach ($fields as $field => $sanitizer) {
 
-        if (isset($_POST[$field])) {
+        if (isset($_POST[$field]) && is_scalar($_POST[$field])) {
+            // Each field uses the sanitiser defined in the fields map above.
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The scalar POST value is unslashed here and passed immediately to its field-specific sanitiser.
+            $raw_value = wp_unslash($_POST[$field]);
 
-            $value = call_user_func(
-                $sanitizer,
-                wp_unslash($_POST[$field])
-            );
+            $value = call_user_func($sanitizer, $raw_value);
 
             update_post_meta($post_id, '_' . $field, $value);
         }
@@ -3976,7 +4068,10 @@ function aussie_lap_poi_adventure_html($post) {
  */
 function aussie_lap_save_poi_adventure($post_id) {
 
-    if (!isset($_POST['aussie_lap_poi_adventure_nonce'])) {
+    if (
+        !isset($_POST['aussie_lap_poi_adventure_nonce']) ||
+        !is_scalar($_POST['aussie_lap_poi_adventure_nonce'])
+    ) {
         return;
     }
 
@@ -4003,8 +4098,8 @@ function aussie_lap_save_poi_adventure($post_id) {
         return;
     }
 
-    $adventure_id = isset($_POST['lap_poi_adventure_id'])
-        ? absint($_POST['lap_poi_adventure_id'])
+    $adventure_id = isset($_POST['lap_poi_adventure_id']) && is_scalar($_POST['lap_poi_adventure_id'])
+        ? absint(wp_unslash($_POST['lap_poi_adventure_id']))
         : 0;
 
     if (
@@ -4212,6 +4307,7 @@ function aussie_lap_poi_save_details($post_id) {
 
     if (
         !isset($_POST['aussie_lap_poi_nonce']) ||
+        !is_scalar($_POST['aussie_lap_poi_nonce']) ||
         !wp_verify_nonce(
             sanitize_text_field(wp_unslash($_POST['aussie_lap_poi_nonce'])),
             'aussie_lap_save_poi'
@@ -4220,7 +4316,11 @@ function aussie_lap_poi_save_details($post_id) {
         return;
     }
 
-    if (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) {
+    if (
+        (defined('DOING_AUTOSAVE') && DOING_AUTOSAVE) ||
+        wp_is_post_revision($post_id) ||
+        get_post_type($post_id) !== 'lap_poi'
+    ) {
         return;
     }
 
@@ -4228,8 +4328,8 @@ function aussie_lap_poi_save_details($post_id) {
         return;
     }
 
-    $stop_id = isset($_POST['lap_poi_stop_id'])
-        ? absint($_POST['lap_poi_stop_id'])
+    $stop_id = isset($_POST['lap_poi_stop_id']) && is_scalar($_POST['lap_poi_stop_id'])
+        ? absint(wp_unslash($_POST['lap_poi_stop_id']))
         : 0;
 
     if (
@@ -4260,12 +4360,12 @@ function aussie_lap_poi_save_details($post_id) {
     );
 
     foreach ($fields as $field => $sanitizer) {
+        if (isset($_POST[$field]) && is_scalar($_POST[$field])) {
+            // Each field uses the sanitiser defined in the fields map above.
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- The scalar POST value is unslashed here and passed immediately to its field-specific sanitiser.
+            $raw_value = wp_unslash($_POST[$field]);
 
-        if (isset($_POST[$field])) {
-            $value = call_user_func(
-                $sanitizer,
-                wp_unslash($_POST[$field])
-            );
+            $value = call_user_func($sanitizer, $raw_value);
 
             update_post_meta($post_id, '_' . $field, $value);
         }
@@ -4300,10 +4400,25 @@ function aussie_lap_geocode_page() {
         return;
     }
 
-    // Get the selected Adventure.
-    $adventure_id = isset($_GET['adventure_id'])
-        ? absint($_GET['adventure_id'])
-        : 0;
+    // Get the selected Adventure. This GET value only selects what is displayed.
+    $raw_geocode_adventure_id = '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only GET parameter; it does not perform an action.
+    if (isset($_GET['adventure_id']) && is_scalar($_GET['adventure_id'])) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only page selection; no action is performed.
+        $raw_geocode_adventure_id = wp_unslash($_GET['adventure_id']);
+    }
+    $adventure_id = absint(wp_unslash($raw_geocode_adventure_id));
+
+    // Read-only redirect parameter used to display the completed batch count.
+    $raw_processed_notice = '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only GET parameter; it does not perform an action.
+    if (isset($_GET['processed']) && is_scalar($_GET['processed'])) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only status parameter; it only controls a notice.
+        $raw_processed_notice = wp_unslash($_GET['processed']);
+    }
+    $processed_notice = sanitize_text_field(wp_unslash($raw_processed_notice));
+    $has_processed_notice = $processed_notice !== '';
+    $processed_count = $has_processed_notice ? absint($processed_notice) : 0;
 
     $adventures = get_posts(array(
         'post_type'      => 'lap_adventure',
@@ -4407,12 +4522,12 @@ function aussie_lap_geocode_page() {
             </tr>
         </table>
 
-        <?php if (isset($_GET['processed'])) : ?>
+        <?php if ($has_processed_notice) : ?>
             <div class="notice notice-success">
                 <p>
                     Batch completed.
                     Stops processed:
-                    <?php echo esc_html(absint($_GET['processed'])); ?>
+                    <?php echo esc_html($processed_count); ?>
                 </p>
             </div>
         <?php endif; ?>
@@ -4483,8 +4598,8 @@ add_action('admin_post_aussie_lap_geocode_batch', function () {
 
     check_admin_referer('aussie_lap_geocode_batch');
 
-    $adventure_id = isset($_POST['adventure_id'])
-        ? absint($_POST['adventure_id'])
+    $adventure_id = isset($_POST['adventure_id']) && is_scalar($_POST['adventure_id'])
+        ? absint(wp_unslash($_POST['adventure_id']))
         : 0;
 
     if (
@@ -4911,10 +5026,10 @@ function aussie_lap_reschedule_page() {
     }
 
     // Get the selected Adventure.
-    $adventure_id = isset($_POST['adventure_id'])
-        ? absint($_POST['adventure_id'])
-        : (isset($_GET['adventure_id'])
-            ? absint($_GET['adventure_id'])
+    $adventure_id = isset($_POST['adventure_id']) && is_scalar($_POST['adventure_id'])
+        ? absint(wp_unslash($_POST['adventure_id']))
+        : (isset($_GET['adventure_id']) && is_scalar($_GET['adventure_id'])
+            ? absint(wp_unslash($_GET['adventure_id']))
             : 0);
 
     $adventures = get_posts(array(
@@ -4929,21 +5044,19 @@ function aussie_lap_reschedule_page() {
         ? aussie_lap_reschedule_get_stops($adventure_id)
         : array();
 
-    $action = isset($_POST['aussie_lap_reschedule_action'])
-
-
-     ? sanitize_text_field(wp_unslash($_POST['aussie_lap_reschedule_action']))
+    $action = isset($_POST['aussie_lap_reschedule_action']) && is_scalar($_POST['aussie_lap_reschedule_action'])
+        ? sanitize_text_field(wp_unslash($_POST['aussie_lap_reschedule_action']))
         : '';
 
-    $start_id = isset($_POST['start_stop_id'])
-        ? absint($_POST['start_stop_id'])
+    $start_id = isset($_POST['start_stop_id']) && is_scalar($_POST['start_stop_id'])
+        ? absint(wp_unslash($_POST['start_stop_id']))
         : 0;
 
-    $days = isset($_POST['days_shift'])
+    $days = isset($_POST['days_shift']) && is_scalar($_POST['days_shift'])
         ? filter_var(wp_unslash($_POST['days_shift']), FILTER_VALIDATE_INT)
         : false;
 
-    $note = isset($_POST['change_note'])
+    $note = isset($_POST['change_note']) && is_scalar($_POST['change_note'])
         ? sanitize_textarea_field(wp_unslash($_POST['change_note']))
         : '';
 	/*
@@ -4956,8 +5069,8 @@ function aussie_lap_reschedule_page() {
         'aussie_lap_clear_note_nonce'
     );
 
-    $clear_stop_id = isset($_POST['clear_note_stop_id'])
-        ? absint($_POST['clear_note_stop_id'])
+    $clear_stop_id = isset($_POST['clear_note_stop_id']) && is_scalar($_POST['clear_note_stop_id'])
+        ? absint(wp_unslash($_POST['clear_note_stop_id']))
         : 0;
     $clear_stop = get_post($clear_stop_id);
 	if (
@@ -5243,7 +5356,11 @@ function aussie_lap_reschedule_page() {
 
                 if (
                     !empty($result['conflicts']) &&
-                    empty($_POST['acknowledge_date_conflicts'])
+                    !(
+                        isset($_POST['acknowledge_date_conflicts']) &&
+                        is_scalar($_POST['acknowledge_date_conflicts']) &&
+                        sanitize_text_field(wp_unslash($_POST['acknowledge_date_conflicts'])) === '1'
+                    )
                 ) {
 
                     echo '<div class="notice notice-error"><p>';

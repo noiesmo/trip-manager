@@ -453,9 +453,11 @@ function aussie_lap_gpx_save_stop_tracks($post_id) {
         return;
     }
 
-    $submitted_gpx_ids = isset($_POST['stop_gpx_ids'])
-        ? wp_unslash($_POST['stop_gpx_ids'])
-        : array();
+    $submitted_gpx_ids = array();
+    if (isset($_POST['stop_gpx_ids']) && is_array($_POST['stop_gpx_ids'])) {
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each submitted ID is validated by aussie_lap_sanitize_gpx_attachment_ids() below.
+        $submitted_gpx_ids = wp_unslash($_POST['stop_gpx_ids']);
+    }
 
     $gpx_ids = aussie_lap_sanitize_gpx_attachment_ids(
         $submitted_gpx_ids
@@ -576,9 +578,11 @@ function aussie_lap_gpx_save_poi_tracks($post_id) {
         return;
     }
 
-    $submitted_gpx_ids = isset($_POST['poi_gpx_ids'])
-        ? wp_unslash($_POST['poi_gpx_ids'])
-        : array();
+    $submitted_gpx_ids = array();
+    if (isset($_POST['poi_gpx_ids']) && is_array($_POST['poi_gpx_ids'])) {
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each submitted ID is validated by aussie_lap_sanitize_gpx_attachment_ids() below.
+        $submitted_gpx_ids = wp_unslash($_POST['poi_gpx_ids']);
+    }
 
     $gpx_ids = aussie_lap_sanitize_gpx_attachment_ids(
         $submitted_gpx_ids

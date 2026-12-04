@@ -392,8 +392,12 @@ function aussie_lap_update_save_details($post_id) {
         }
     }
 
-    if (isset($_POST['lap_update_distance'])) {
-        $distance = max(0, (float) wp_unslash($_POST['lap_update_distance']));
+    if (isset($_POST['lap_update_distance']) && is_scalar($_POST['lap_update_distance'])) {
+        $distance_input = sanitize_text_field(wp_unslash($_POST['lap_update_distance']));
+        $distance = is_numeric($distance_input)
+            ? max(0, (float) $distance_input)
+            : 0;
+
         update_post_meta($post_id, '_lap_update_distance', $distance);
     }
 
@@ -1029,18 +1033,19 @@ function aussie_lap_updates_shortcode($atts = array()) {
                     <?php if (trim($update->post_content) !== '') : ?>
                         <h4>Trip Report</h4>
                         <div class="lap-update-report">
-                            <?php echo apply_filters('the_content', $update->post_content); ?>
+                            <?php // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Uses the WordPress core the_content filter.
+                        echo wp_kses_post(apply_filters('the_content', $update->post_content)); ?>
                         </div>
                     <?php endif; ?>
 
                     <?php if ($highlights) : ?>
                         <h4>Highlights</h4>
-                        <div><?php echo wpautop(esc_html($highlights)); ?></div>
+                        <div><?php echo wp_kses_post(wpautop(esc_html($highlights))); ?></div>
                     <?php endif; ?>
 
                     <?php if ($accommodation) : ?>
                         <h4>Accommodation</h4>
-                        <div><?php echo wpautop(esc_html($accommodation)); ?></div>
+                        <div><?php echo wp_kses_post(wpautop(esc_html($accommodation))); ?></div>
                     <?php endif; ?>
 
 
@@ -1096,7 +1101,7 @@ function aussie_lap_updates_shortcode($atts = array()) {
                                     <?php if ($venue_feedback) : ?>
                     <h6>Venue Feedback</h6>
                     <div class="lap-review-feedback">
-                                            <?php echo wpautop(esc_html($venue_feedback)); ?>
+                                            <?php echo wp_kses_post(wpautop(esc_html($venue_feedback))); ?>
                                         </div>
                                     <?php endif; ?>
 
@@ -1137,7 +1142,7 @@ function aussie_lap_updates_shortcode($atts = array()) {
 
                 <?php if ($meal_feedback) : ?>
                     <div class="lap-review-meal-feedback">
-                        <?php echo wpautop(esc_html($meal_feedback)); ?>
+                        <?php echo wp_kses_post(wpautop(esc_html($meal_feedback))); ?>
                     </div>
                 <?php endif; ?>
 
@@ -1420,12 +1425,12 @@ function aussie_lap_venue_reviews_meta_box($post) {
 
                         <?php for ($rating = 5; $rating >= 1; $rating--) : ?>
 
-                            <option value="<?php echo $rating; ?>"
+                            <option value="<?php echo esc_html($rating); ?>"
                                 <?php selected(
                                     absint($review['rating'] ?? 0),
                                     $rating
                                 ); ?>>
-                                <?php echo $rating; ?> / 5 stars
+                                <?php echo esc_html($rating); ?> / 5 stars
                             </option>
 
                         <?php endfor; ?>
@@ -1480,9 +1485,9 @@ function aussie_lap_venue_reviews_meta_box($post) {
                                     <option value="">Not rated</option>
 
                                     <?php for ($r = 5; $r >= 1; $r--) : ?>
-                                        <option value="<?php echo $r; ?>"
+                                        <option value="<?php echo esc_html($r); ?>"
                                             <?php selected(absint($meal['rating'] ?? 0), $r); ?>>
-                                            <?php echo $r; ?> / 5 stars
+                                            <?php echo esc_html($r); ?> / 5 stars
                                         </option>
                                     <?php endfor; ?>
 
@@ -1862,9 +1867,11 @@ add_action('save_post_lap_update', function ($post_id) {
         get_post_meta($post_id, '_lap_adventure_id', true)
     );
 
-    $submitted = isset($_POST['lap_update_venue_reviews'])
-        ? wp_unslash($_POST['lap_update_venue_reviews'])
-        : array();
+    $submitted = array();
+    if (isset($_POST['lap_update_venue_reviews']) && is_array($_POST['lap_update_venue_reviews'])) {
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each review field is validated and sanitised in the processing loop below.
+        $submitted = wp_unslash($_POST['lap_update_venue_reviews']);
+    }
 
     $saved = array();
 

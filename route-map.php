@@ -194,7 +194,7 @@ if (
         );
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-            $date = date('d/m/Y', strtotime($date));
+            $date = wp_date('d/m/Y', strtotime($date . ' 00:00:00'));
         }
 
         $display_day = get_post_meta(

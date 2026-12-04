@@ -1,10 +1,11 @@
 === Trip Manager ===
 Contributors: Michael Noiesen
-Tags: trips, travel, itinerary, adventure, maps, motorcycle, cruise, road trip
+Tags: trips, travel, itinerary, adventure, maps
 Stable tag: 1.0.1
+Tested up to: 7.1
 Donate link: https://paypal.me/MichaelNoiesen
 License: GPLv2 or later
-License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 A flexible WordPress trip management system for adventures of all kinds.
 

@@ -424,7 +424,7 @@ function aussie_lap_render_delays_for_day($day) {
 
                 <?php if ($details) : ?>
                     <div class="lap-trip-delay-details">
-                        <?php echo wpautop(esc_html($details)); ?>
+                        <?php echo wp_kses_post(wpautop(esc_html($details))); ?>
                     </div>
                 <?php endif; ?>
 

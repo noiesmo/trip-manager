@@ -990,16 +990,25 @@ function aussie_lap_bulk_photos_page() {
         return;
     }
 
+    // Read-only redirect parameter used only to display the number of created entries.
+    $raw_created_count = '';
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only GET parameter; it does not perform an action.
+    if (isset($_GET['created']) && is_scalar($_GET['created'])) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only redirect parameter used only to display a success notice.
+        $raw_created_count = wp_unslash($_GET['created']);
+    }
+    $created_count = absint($raw_created_count);
+
     ?>
     <div class="wrap">
         <h1>Bulk Add Photos</h1>
-        <?php if (isset($_GET['created'])) : ?>
+        <?php if ($created_count > 0) : ?>
             <div class="notice notice-success is-dismissible">
                 <p>
                     <?php
                     printf(
                         '%d draft Trip Photo entries created successfully.',
-                        absint($_GET['created'])
+                        esc_html($created_count)
                     );
                     ?>
                 </p>
