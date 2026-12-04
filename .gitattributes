@@ -1,2 +1,3 @@
 .gitignore export-ignore
 data/.gitkeep export-ignore
+.gitattributes export-ignore
