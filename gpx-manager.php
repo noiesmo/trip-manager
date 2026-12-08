@@ -1,6 +1,6 @@
 <?php
 /**
- * GPX management for Trip Manager.
+ * GPX management for Noiesmo Adventure Manager.
  */
 
 if (!defined('ABSPATH')) {

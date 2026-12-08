@@ -188,3 +188,29 @@
         padding: 13px;
     }
 }
+
+
+/* Meal review styles previously embedded in the Updates shortcode. */
+.lap-review-meal {
+            background: #f5f7f8;
+            border: 1px solid #dcdcde;
+            padding: 15px;
+            margin: 12px 0;
+            border-radius: 5px;
+        }
+
+        .lap-review-meal label {
+            font-weight: 600;
+        }
+
+        .lap-meal-image-preview img {
+            max-width: 250px;
+            height: auto;
+            display: block;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+
+        .lap-meal-remove {
+            color: #b32d2e !important;
+        }

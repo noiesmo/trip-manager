@@ -167,6 +167,30 @@ function aussie_lap_previous_adventures_shortcode($atts) {
             true
         );
 
+        // Accept only supported media types and valid matching attachments.
+        if (
+            !in_array($media_type, array('photo', 'video'), true) ||
+            get_post_type($attachment_id) !== 'attachment'
+        ) {
+            continue;
+        }
+
+        $mime_type = get_post_mime_type($attachment_id);
+
+        if (
+            !is_string($mime_type) ||
+            (
+                $media_type === 'photo' &&
+                strpos($mime_type, 'image/') !== 0
+            ) ||
+            (
+                $media_type === 'video' &&
+                strpos($mime_type, 'video/') !== 0
+            )
+        ) {
+            continue;
+        }
+
         $captured_at = get_post_meta(
             $media_post->ID,
             '_lap_previous_captured_at',
@@ -284,15 +308,29 @@ function aussie_lap_previous_adventures_shortcode($atts) {
                     $gallery_date = '';
                     $date_object = false;
 
-                    if (!empty($item['date'])) {
+                    if (!empty($item['date']) && is_string($item['date'])) {
+
                         $date_object = DateTime::createFromFormat(
                             '!Y-m-d H:i:s',
                             $item['date'],
                             wp_timezone()
                         );
 
-                        if ($date_object) {
+                        $date_errors = DateTime::getLastErrors();
+
+                        if (
+                            $date_object &&
+                            (
+                                $date_errors === false ||
+                                (
+                                    $date_errors['warning_count'] === 0 &&
+                                    $date_errors['error_count'] === 0
+                                )
+                            )
+                        ) {
                             $gallery_date = $date_object->format('Y-m-d');
+                        } else {
+                            $date_object = false;
                         }
                     }
 

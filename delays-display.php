@@ -55,7 +55,7 @@ function aussie_lap_register_delay_post_type() {
 add_action('init', 'aussie_lap_register_delay_post_type');
 
 /**
- * Remove Trip Manager custom Administrator capabilities on deactivation.
+ * Remove Noiesmo Adventure Manager custom Administrator capabilities on deactivation.
  */
 function aussie_lap_remove_custom_role_capabilities() {
 
@@ -149,7 +149,7 @@ function aussie_lap_delay_details_html($post) {
                     min="1"
                     step="1"
                     value="<?php echo esc_attr($day); ?>"
-                    style="width:120px;">
+                    class="lap-admin-day-number">
 
                 <p class="description">
                     Enter the affected trip day number.

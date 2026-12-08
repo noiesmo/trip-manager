@@ -141,8 +141,9 @@ function aussie_lap_previous_media_details_html($post) {
                     Select Photo or Video
                 </button>
 
-                <button type="button" class="button" id="lap-previous-remove-media"
-                    <?php echo $attachment_id ? '' : 'style="display:none;"'; ?>>
+                <button type="button"
+                    class="button<?php echo $attachment_id ? '' : ' lap-admin-hidden'; ?>"
+                    id="lap-previous-remove-media">
                     Remove Selection
                 </button>
 
@@ -336,29 +337,28 @@ function aussie_lap_previous_save_media_details($post_id) {
         ? absint($_POST['lap_previous_attachment_id'])
         : 0;
 
-    if ($attachment_id && get_post_type($attachment_id) === 'attachment') {
+    $mime_type = $attachment_id && get_post_type($attachment_id) === 'attachment'
+        ? get_post_mime_type($attachment_id)
+        : false;
 
-        $mime_type = get_post_mime_type($attachment_id);
+    if (
+        $mime_type &&
+        (
+            strpos($mime_type, 'image/') === 0 ||
+            strpos($mime_type, 'video/') === 0
+        )
+    ) {
+        update_post_meta(
+            $post_id,
+            '_lap_previous_attachment_id',
+            $attachment_id
+        );
 
-        if (
-            $mime_type &&
-            (
-                strpos($mime_type, 'image/') === 0 ||
-                strpos($mime_type, 'video/') === 0
-            )
-        ) {
-            update_post_meta(
-                $post_id,
-                '_lap_previous_attachment_id',
-                $attachment_id
-            );
-
-            update_post_meta(
-                $post_id,
-                '_lap_previous_media_type',
-                strpos($mime_type, 'video/') === 0 ? 'video' : 'photo'
-            );
-        }
+        update_post_meta(
+            $post_id,
+            '_lap_previous_media_type',
+            strpos($mime_type, 'video/') === 0 ? 'video' : 'photo'
+        );
 
     } else {
         delete_post_meta($post_id, '_lap_previous_attachment_id');
@@ -370,12 +370,35 @@ function aussie_lap_previous_save_media_details($post_id) {
         ? sanitize_text_field(wp_unslash($_POST['lap_previous_captured_at']))
         : '';
 
+    $captured_date = false;
+    $captured_date_errors = false;
+
+    if (
+        $captured_at !== '' &&
+        preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $captured_at)
+    ) {
+        $captured_date = DateTime::createFromFormat(
+            '!Y-m-d\\TH:i',
+            $captured_at,
+            wp_timezone()
+        );
+
+        $captured_date_errors = DateTime::getLastErrors();
+    }
+
     if ($captured_at === '') {
 
         delete_post_meta($post_id, '_lap_previous_captured_at');
 
     } elseif (
-        preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $captured_at)
+        $captured_date &&
+        (
+            $captured_date_errors === false ||
+            (
+                $captured_date_errors['warning_count'] === 0 &&
+                $captured_date_errors['error_count'] === 0
+            )
+        )
     ) {
 
         // Store the same timestamp format used by the CSV importer.
@@ -386,6 +409,9 @@ function aussie_lap_previous_save_media_details($post_id) {
             '_lap_previous_captured_at',
             $captured_at
         );
+
+    } else {
+        delete_post_meta($post_id, '_lap_previous_captured_at');
     }
 
     // Validate GPS coordinates.
@@ -522,15 +548,80 @@ function aussie_lap_previous_save_trip_details($post_id) {
         : '';
 
     $date_pattern = '/^\d{4}-\d{2}-\d{2}$/';
+    $start_date_object = false;
+    $end_date_object = false;
 
     if ($start_date !== '' && preg_match($date_pattern, $start_date)) {
-        update_post_meta($post_id, '_lap_previous_start_date', $start_date);
+        $start_date_object = DateTime::createFromFormat(
+            '!Y-m-d',
+            $start_date,
+            wp_timezone()
+        );
+
+        $start_date_errors = DateTime::getLastErrors();
+
+        if (
+            !$start_date_object ||
+            (
+                $start_date_errors !== false &&
+                (
+                    $start_date_errors['warning_count'] > 0 ||
+                    $start_date_errors['error_count'] > 0
+                )
+            )
+        ) {
+            $start_date_object = false;
+        }
+    }
+
+    if ($end_date !== '' && preg_match($date_pattern, $end_date)) {
+        $end_date_object = DateTime::createFromFormat(
+            '!Y-m-d',
+            $end_date,
+            wp_timezone()
+        );
+
+        $end_date_errors = DateTime::getLastErrors();
+
+        if (
+            !$end_date_object ||
+            (
+                $end_date_errors !== false &&
+                (
+                    $end_date_errors['warning_count'] > 0 ||
+                    $end_date_errors['error_count'] > 0
+                )
+            )
+        ) {
+            $end_date_object = false;
+        }
+    }
+
+    // Do not allow an end date earlier than the start date.
+    if (
+        $start_date_object &&
+        $end_date_object &&
+        $end_date_object < $start_date_object
+    ) {
+        $end_date_object = false;
+    }
+
+    if ($start_date_object) {
+        update_post_meta(
+            $post_id,
+            '_lap_previous_start_date',
+            $start_date_object->format('Y-m-d')
+        );
     } else {
         delete_post_meta($post_id, '_lap_previous_start_date');
     }
 
-    if ($end_date !== '' && preg_match($date_pattern, $end_date)) {
-        update_post_meta($post_id, '_lap_previous_end_date', $end_date);
+    if ($end_date_object) {
+        update_post_meta(
+            $post_id,
+            '_lap_previous_end_date',
+            $end_date_object->format('Y-m-d')
+        );
     } else {
         delete_post_meta($post_id, '_lap_previous_end_date');
     }
@@ -547,7 +638,7 @@ function aussie_lap_previous_register_import_menu() {
         'aussie-lap-manager',
         'Import Previous Adventure Photos',
         'Import Previous Adventure Photos',
-        'edit_posts',
+        'publish_posts',
         'lap-previous-import',
         'aussie_lap_previous_import_page'
     );
@@ -560,7 +651,7 @@ add_action('admin_menu', 'aussie_lap_previous_register_import_menu', 20);
  */
 function aussie_lap_previous_import_page() {
 
-    if (!current_user_can('edit_posts')) {
+    if (!current_user_can('publish_posts')) {
         return;
     }
 
@@ -671,7 +762,7 @@ function aussie_lap_previous_import_page() {
  */
 function aussie_lap_previous_process_csv_import() {
 
-    if (!current_user_can('edit_posts')) {
+    if (!current_user_can('publish_posts')) {
         wp_die('Permission denied.');
     }
 
@@ -822,38 +913,57 @@ function aussie_lap_previous_process_csv_import() {
             $photo_basename . '.jpg',
         );
 
+        // Find all four possible filenames with one Media Library query.
+        $attachment_meta_query = array(
+            'relation' => 'OR',
+        );
+
+        foreach ($expected_basenames as $expected_basename) {
+            $attachment_meta_query[] = array(
+                'key'     => '_wp_attached_file',
+                'value'   => '/' . $expected_basename,
+                'compare' => 'LIKE',
+            );
+        }
+
+        $attachments = get_posts(array(
+            'post_type'              => 'attachment',
+            'post_status'            => 'inherit',
+            'posts_per_page'         => -1,
+            'fields'                 => 'ids',
+            'no_found_rows'          => true,
+            'update_post_meta_cache' => true,
+            'meta_query'             => $attachment_meta_query,
+        ));
+
+        // Retain the first attachment found for each exact basename.
+        $matching_attachments = array();
+
+        foreach ($attachments as $attachment_id_candidate) {
+            $attached_file = get_post_meta(
+                $attachment_id_candidate,
+                '_wp_attached_file',
+                true
+            );
+
+            $attached_basename = basename($attached_file);
+
+            if (
+                in_array($attached_basename, $expected_basenames, true) &&
+                !isset($matching_attachments[$attached_basename])
+            ) {
+                $matching_attachments[$attached_basename] =
+                    absint($attachment_id_candidate);
+            }
+        }
+
+        // Preserve the original filename matching priority.
         $attachment_id = 0;
 
         foreach ($expected_basenames as $expected_basename) {
-
-            $attachments = get_posts(array(
-                'post_type'              => 'attachment',
-                'post_status'            => 'inherit',
-                'posts_per_page'         => -1,
-                'fields'                 => 'ids',
-                'no_found_rows'          => true,
-                'update_post_meta_cache' => true,
-                'meta_query'             => array(
-                    array(
-                        'key'     => '_wp_attached_file',
-                        'value'   => '/' . $expected_basename,
-                        'compare' => 'LIKE',
-                    ),
-                ),
-            ));
-
-            foreach ($attachments as $attachment_id_candidate) {
-
-                $attached_file = get_post_meta(
-                    $attachment_id_candidate,
-                    '_wp_attached_file',
-                    true
-                );
-
-                if (basename($attached_file) === $expected_basename) {
-                    $attachment_id = absint($attachment_id_candidate);
-                    break 2;
-                }
+            if (isset($matching_attachments[$expected_basename])) {
+                $attachment_id = $matching_attachments[$expected_basename];
+                break;
             }
         }
 
@@ -1009,6 +1119,26 @@ function aussie_lap_previous_import_result_notice() {
     delete_transient(
         'lap_previous_import_result_' . get_current_user_id()
     );
+
+    // Validate transient data before displaying the import result.
+    if (
+        !is_array($result) ||
+        !isset($result['trip'], $result['file']) ||
+        !isset($result['imported'], $result['skipped']) ||
+        !isset($result['missing'], $result['errors']) ||
+        !is_string($result['trip']) ||
+        !is_string($result['file']) ||
+        !is_numeric($result['imported']) ||
+        !is_numeric($result['skipped']) ||
+        !is_array($result['missing']) ||
+        !is_array($result['errors'])
+    ) {
+        return;
+    }
+
+    // Only display string entries from the stored result lists.
+    $result['missing'] = array_filter($result['missing'], 'is_string');
+    $result['errors'] = array_filter($result['errors'], 'is_string');
     ?>
 
     <div class="notice notice-success">

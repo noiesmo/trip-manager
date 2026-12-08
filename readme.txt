@@ -1,7 +1,7 @@
-=== Trip Manager ===
-Contributors: Michael Noiesen
+=== Noiesmo Adventure Manager ===
+Contributors: noiesmo
 Tags: trips, travel, itinerary, adventure, maps
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 Tested up to: 7.1
 Donate link: https://paypal.me/MichaelNoiesen
 License: GPLv2 or later
@@ -11,7 +11,7 @@ A flexible WordPress trip management system for adventures of all kinds.
 
 == Description ==
 
-Trip Manager helps you organise, manage and share trips and adventures through your WordPress website.
+Noiesmo Adventure Manager helps you organise, manage and share trips and adventures through your WordPress website.
 
 Originally developed for a motorcycle journey around Australia, the plugin has grown into a flexible trip management system supporting motorcycle trips, road trips, cruises and other types of adventures.
 
@@ -40,9 +40,9 @@ The plugin retains its original internal identifiers and shortcode names for com
 
 == Installation ==
 
-1. Upload the Trip Manager folder to the `/wp-content/plugins/` directory.
+1. Upload the plugin folder (`noiesmo-adventure-manager`) to the `/wp-content/plugins/` directory.
 2. Activate the plugin through the WordPress Plugins menu.
-3. Open the Trip Manager administration menu.
+3. Open the Noiesmo Adventure Manager administration menu.
 4. Create an Adventure and configure its details.
 5. Add the appropriate shortcodes to your WordPress pages.
 
@@ -77,7 +77,7 @@ Tracks associated with itinerary stops or cruise excursions can also be opened f
 
 == CSV Import and Export ==
 
-Trip Manager supports importing and exporting Adventure itineraries using CSV files.
+Noiesmo Adventure Manager supports importing and exporting Adventure itineraries using CSV files.
 
 The itinerary importer validates CSV data and provides a preview before applying changes. It can create new itinerary stops or update existing stops by matching day numbers within the selected Adventure.
 
@@ -115,7 +115,7 @@ https://operations.osmfoundation.org/policies/tiles/
 
 = OpenStreetMap Nominatim =
 
-When an administrator uses the optional geocoding feature, Trip Manager sends itinerary destination, accommodation and accommodation address search information to the Nominatim service. Returned coordinates and location information are stored in the local WordPress database for the relevant stop. Geocoding is not automatically performed for ordinary visitors.
+When an administrator uses the optional geocoding feature, Noiesmo Adventure Manager sends itinerary destination, accommodation and accommodation address search information to the Nominatim service. Returned coordinates and location information are stored in the local WordPress database for the relevant stop. Geocoding is not automatically performed for ordinary visitors.
 
 Nominatim usage policy:
 https://operations.osmfoundation.org/policies/nominatim/
@@ -134,9 +134,13 @@ The AUSSIE_LAP_FACEBOOK_TOKENS array maps Adventure slugs to external JSON token
 
 Store token files outside publicly accessible website directories and protect them with appropriate file permissions. Do not commit access tokens or token files to source control.
 
-Successful feed responses are cached for 15 minutes.
+When an administrator tests a Facebook connection, the plugin sends the configured Page ID and access token to Meta to retrieve the Page ID and name.
 
-Trip Manager communicates with the Facebook Graph API to retrieve Page posts. Depending on the action, the Facebook Page ID and configured access token are sent to Meta as part of the API request.
+When a visitor views a configured Facebook feed, the plugin retrieves Page posts and associated information from Meta, including post messages, dates, links, pictures and attachments. Successful feed responses are cached for 15 minutes, reducing repeated requests to Meta.
+
+When an administrator publishes a post, the plugin sends the Facebook Page ID, configured access token and post message to Meta. Depending on the publishing action, the post is either submitted as unpublished or published publicly.
+
+These requests are made to the Facebook Graph API. The Facebook Page ID and access token are transmitted to Meta as part of the API requests.
 
 Graph API documentation:
 https://developers.facebook.com/docs/graph-api/
@@ -151,6 +155,14 @@ Leaflet 1.9.4, Leaflet.markercluster 1.5.3 and Leaflet-GPX are bundled locally w
 Leaflet is distributed under the BSD 2-Clause licence. Leaflet.markercluster is distributed under the MIT licence. Leaflet-GPX includes its original BSD-style licence and copyright notice. Licence notices are included in the plugin's assets/vendor directories.
 
 == Changelog ==
+
+= 1.0.2 =
+* Rebranded the plugin as Noiesmo Adventure Manager.
+* Improved security and validation across CSV imports, media management, GPX handling and Facebook publishing.
+* Improved Previous Adventures media management and CSV importing.
+* Improved Facebook feed and publishing reliability.
+* Improved administration interfaces, accessibility and asset loading.
+* Updated installation guides, user documentation and shortcode reference.
 
 = 1.0.1 =
 * Added optional GPX track and activity support for Road Adventures, Cruises and Standard Itineraries.

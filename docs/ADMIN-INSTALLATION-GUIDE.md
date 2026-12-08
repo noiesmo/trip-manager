@@ -1,12 +1,12 @@
-# Trip Manager — Administrator & Installation Guide
+# Noiesmo Adventure Manager — Administrator & Installation Guide
 
-This guide is for WordPress administrators responsible for installing, configuring and maintaining Trip Manager.
+This guide is for WordPress administrators responsible for installing, configuring and maintaining Noiesmo Adventure Manager.
 
-Trip Manager is designed for different types of adventures, including road trips, motorcycle journeys, cruises and other travel activities.
+Noiesmo Adventure Manager is designed for different types of adventures, including road trips, motorcycle journeys, cruises and other travel activities.
 
 ## 1. Requirements
 
-Trip Manager runs as a WordPress plugin.
+Noiesmo Adventure Manager runs as a WordPress plugin.
 
 Before installation:
 
@@ -22,13 +22,13 @@ The plugin includes its mapping libraries locally. An internet connection is sti
 
 ### Installing from a ZIP File
 
-1. Obtain the Trip Manager plugin ZIP package.
+1. Obtain the Noiesmo Adventure Manager plugin ZIP package.
 2. Sign in to the WordPress administration area.
 3. Open **Plugins → Add New Plugin**.
 4. Select **Upload Plugin**.
-5. Choose the Trip Manager ZIP file.
+5. Choose the Noiesmo Adventure Manager ZIP file.
 6. Select **Install Now**.
-7. Activate Trip Manager.
+7. Activate Noiesmo Adventure Manager.
 
 Alternatively, an administrator with server access can install the plugin directory in the WordPress `wp-content/plugins` directory and activate it through WordPress.
 
@@ -46,7 +46,7 @@ Do not delete or replace plugin files while an update is in progress.
 
 ## 3. Initial Configuration
 
-After activation, Trip Manager adds its administration menus to the WordPress dashboard.
+After activation, Noiesmo Adventure Manager adds its administration menus to the WordPress dashboard.
 
 The main administration areas include:
 
@@ -108,13 +108,13 @@ An Adventure can be associated with WordPress pages for:
 - Photo gallery
 - Trip updates
 
-These associations help Trip Manager identify which Adventure should be displayed when a shortcode does not specify an Adventure explicitly.
+These associations help Noiesmo Adventure Manager identify which Adventure should be displayed when a shortcode does not specify an Adventure explicitly.
 
 Where more than one published Adventure could match a page, use an explicit Adventure ID or slug in the shortcode.
 
 ## 4. User Roles and Permissions
 
-Trip Manager uses WordPress capability checks to restrict administration functions.
+Noiesmo Adventure Manager uses WordPress capability checks to restrict administration functions.
 
 The required capabilities vary by function.
 
@@ -135,7 +135,7 @@ Other content-management screens also use WordPress post and object editing perm
 
 Custom content types can have their own capabilities. A site using customised roles or a membership plugin may need additional capability configuration.
 
-Do not assume that every user who can edit ordinary WordPress posts can access every Trip Manager administration screen.
+Do not assume that every user who can edit ordinary WordPress posts can access every Noiesmo Adventure Manager administration screen.
 
 ## 5. Itinerary CSV Import and Export
 
@@ -263,7 +263,7 @@ Use secure server access when transferring CSV files. Remove import files when t
 
 ## 7. Maps and GPS
 
-Trip Manager uses Leaflet and MarkerCluster libraries for interactive maps.
+Noiesmo Adventure Manager uses Leaflet and MarkerCluster libraries for interactive maps.
 
 These libraries are bundled with the plugin under:
 
@@ -297,7 +297,7 @@ Incorrect or missing coordinates can prevent locations from appearing in their e
 
 ### GPX Tracks & Activities
 
-Trip Manager supports optional GPX tracks and activity routes for Road Adventures, Cruises and Standard Itineraries.
+Noiesmo Adventure Manager supports optional GPX tracks and activity routes for Road Adventures, Cruises and Standard Itineraries.
 
 #### Enabling GPX support
 
@@ -366,7 +366,7 @@ The connection test checks the configured Page and returns identifying informati
 
 Facebook access tokens are sensitive credentials.
 
-Trip Manager supports configuring token file locations using the `AUSSIE_LAP_FACEBOOK_TOKENS` array in `wp-config.php`, keyed by Adventure slug.
+Noiesmo Adventure Manager supports configuring token file locations using the `AUSSIE_LAP_FACEBOOK_TOKENS` array in `wp-config.php`, keyed by Adventure slug.
 
 The configured token file contains the following JSON fields:
 
@@ -385,7 +385,7 @@ Important security requirements:
 
 ### Displaying Facebook Feeds
 
-Trip Manager can display recent posts from a configured Facebook Page on a WordPress page.
+Noiesmo Adventure Manager can display recent posts from a configured Facebook Page on a WordPress page.
 
 Use this shortcode:
 
@@ -436,7 +436,7 @@ Facebook publishing requires administrator-level permissions.
 
 ### Plugin menus are missing
 
-- Confirm that Trip Manager is activated.
+- Confirm that Noiesmo Adventure Manager is activated.
 - Check that the current WordPress user has the required capability.
 - Check for PHP errors in the WordPress or server logs.
 
@@ -487,7 +487,7 @@ Facebook publishing requires administrator-level permissions.
 Before making significant changes:
 
 1. Back up the WordPress database.
-2. Back up the website files, including the Trip Manager plugin directory.
+2. Back up the website files, including the Noiesmo Adventure Manager plugin directory.
 3. Keep copies of any CSV import files that are required for future reference.
 4. Protect Facebook token files separately.
 5. Test plugin updates on a staging or test website before applying them to a live website where possible.
@@ -498,7 +498,7 @@ Keep the plugin's `data` directory free of unnecessary personal or temporary fil
 
 ## 11. Further Documentation
 
-Other documentation supplied with Trip Manager:
+Other documentation supplied with Noiesmo Adventure Manager:
 
 - `USER-GUIDE.md` — everyday Adventure management and user workflows.
 - `SHORTCODE-REFERENCE.md` — shortcode names, parameters and examples.

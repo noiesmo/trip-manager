@@ -1,6 +1,6 @@
-# Trip Manager — Shortcode Reference
+# Noiesmo Adventure Manager — Shortcode Reference
 
-Trip Manager provides WordPress shortcodes for displaying Adventure information on pages and posts.
+Noiesmo Adventure Manager provides WordPress shortcodes for displaying Adventure information on pages and posts.
 
 This reference documents the available shortcodes, their parameters and examples.
 
@@ -21,7 +21,7 @@ Or:
 
 `[aussie_lap_itinerary adventure="pacific-cruise"]`
 
-If the `adventure` parameter is omitted, Trip Manager can attempt to identify the Adventure from the current WordPress page.
+If the `adventure` parameter is omitted, Noiesmo Adventure Manager can attempt to identify the Adventure from the current WordPress page.
 
 Automatic page selection works when exactly one published Adventure is associated with the current page through its configured page associations.
 
@@ -301,7 +301,7 @@ Displays updates associated with an Adventure.
 4. Save or update the page.
 5. View the page on the website to check the result.
 
-You can place different Trip Manager shortcodes on separate pages or combine them where appropriate.
+You can place different Noiesmo Adventure Manager shortcodes on separate pages or combine them where appropriate.
 
 ## 5. Troubleshooting
 

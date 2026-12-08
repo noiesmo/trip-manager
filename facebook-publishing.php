@@ -720,6 +720,7 @@ function aussie_lap_facebook_release_publish_lock(
     if (
         !is_array($existing_lock) ||
         empty($existing_lock['token']) ||
+        !is_string($existing_lock['token']) ||
         !hash_equals($existing_lock['token'], $lock_token)
     ) {
         return false;
@@ -850,6 +851,7 @@ function aussie_lap_facebook_check_publish_eligibility(
     if (
         !is_array($active_lock) ||
         empty($active_lock['token']) ||
+        !is_string($active_lock['token']) ||
         !is_string($lock_token) ||
         $lock_token === '' ||
         !hash_equals($active_lock['token'], $lock_token) ||
@@ -960,6 +962,9 @@ function aussie_lap_facebook_handle_admin_confirmation() {
             'This confirmation has expired or has already been used.'
         );
     }
+
+    // Use a unique plugin-specific namespace for confirmation claims.
+    $claim_prefix = 'noiesmo_adventure_manager_fb_confirm_claim_';
 
     // Remove expired confirmation claims.
     aussie_lap_facebook_cleanup_expired_claims();
@@ -1165,6 +1170,9 @@ function aussie_lap_facebook_handle_public_confirmation() {
         );
     }
 
+    // Use a unique plugin-specific namespace for confirmation claims.
+    $claim_prefix = 'noiesmo_adventure_manager_fb_confirm_claim_';
+
     // Remove expired confirmation claims.
     aussie_lap_facebook_cleanup_expired_claims();
 
@@ -1344,7 +1352,7 @@ function aussie_lap_facebook_render_dashboard() {
     }
 
     // Adventure selector.
-    echo '<form method="get" style="margin:15px 0;">';
+    echo '<form method="get" class="lap-fb-adventure-filter">';
 
     echo '<input type="hidden" name="page" value="aussie-lap-facebook-publish">';
 
@@ -1468,28 +1476,28 @@ function aussie_lap_facebook_render_dashboard() {
 
         if ($publish_status === 'uncertain') {
 
-            echo '<strong style="color:#996800;">Upload result uncertain</strong>';
+            echo '<strong class="lap-fb-status-uncertain">Upload result uncertain</strong>';
             echo '<br><small>Check Facebook before attempting another upload.</small>';
 
         } elseif ($facebook_post_id && $publish_status === 'unpublished_test') {
 
-            echo '<strong style="color:#996800;">Unpublished test post</strong>';
+            echo '<strong class="lap-fb-status-uncertain">Unpublished test post</strong>';
             echo '<br><small>Post ID: ';
             echo esc_html($facebook_post_id) . '</small>';
 
         } elseif ($facebook_post_id) {
 
-            echo '<strong style="color:#008a20;">Published</strong>';
+            echo '<strong class="lap-fb-status-published">Published</strong>';
             echo '<br><small>Post ID: ';
             echo esc_html($facebook_post_id) . '</small>';
 
         } elseif ($publish_status === 'failed') {
 
-            echo '<strong style="color:#d63638;">Publishing failed</strong>';
+            echo '<strong class="lap-fb-status-failed">Publishing failed</strong>';
 
         } else {
 
-            echo '<strong style="color:#d63638;">Not published</strong>';
+            echo '<strong class="lap-fb-status-failed">Not published</strong>';
         }
 
         echo '</td>';
@@ -1841,8 +1849,7 @@ if (
 	) . '</p>';
         echo '<h2>Message to be published</h2>';
 
-        echo '<div style="background:#fff;border:1px solid #c3c4c7;';
-        echo 'padding:15px;max-width:700px;white-space:pre-wrap;">';
+        echo '<div class="lap-fb-message-preview">';
         echo esc_html($message);
         echo '</div>';
 
@@ -1919,15 +1926,14 @@ if (
         echo '<hr>';
         echo '<h2>Public Facebook Publishing</h2>';
 
-        echo '<div class="aussie-lap-public-warning" style="background:#fcf0f1;border-left:4px solid #d63638;padding:10px 12px;margin:12px 0;"><p>';
+        echo '<div class="aussie-lap-public-warning lap-fb-public-warning"><p>';
         echo '<strong>Warning: This option publishes the message publicly.</strong> ';
         echo 'It will appear on your Facebook Page and may be visible to the public.';
         echo '</p></div>';
 
         echo '<p>Review the exact message that will be publicly published:</p>';
 
-        echo '<div style="background:#fff;border:1px solid #c3c4c7;';
-        echo 'padding:15px;max-width:700px;white-space:pre-wrap;">';
+        echo '<div class="lap-fb-message-preview">';
         echo esc_html($message);
         echo '</div>';
 
@@ -1981,7 +1987,7 @@ function aussie_lap_facebook_cleanup_expired_claims() {
 
     global $wpdb;
 
-    $claim_prefix = 'aussie_lap_fb_confirm_claim_';
+    $claim_prefix = 'noiesmo_adventure_manager_fb_confirm_claim_';
 
     $expired_claims_query = $wpdb->prepare(
         "SELECT option_name

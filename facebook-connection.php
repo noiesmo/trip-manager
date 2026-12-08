@@ -491,10 +491,25 @@ function aussie_lap_get_facebook_adventure_connection($adventure_id) {
         );
     }
 
-    if (!is_readable($token_file)) {
+    if (
+        !is_file($token_file) ||
+        !is_readable($token_file)
+    ) {
         return new WP_Error(
             'unreadable_token_file',
             'The Facebook token file cannot be read.'
+        );
+    }
+
+    $token_file_size = filesize($token_file);
+
+    if (
+        $token_file_size === false ||
+        $token_file_size > 65536
+    ) {
+        return new WP_Error(
+            'invalid_token_file_size',
+            'The Facebook token file is invalid or exceeds the permitted size.'
         );
     }
 
@@ -509,6 +524,7 @@ function aussie_lap_get_facebook_adventure_connection($adventure_id) {
         empty($token_data['access_token']) ||
         !is_string($token_data['access_token']) ||
         empty($token_data['page_id']) ||
+        (!is_string($token_data['page_id']) && !is_int($token_data['page_id'])) ||
         !hash_equals($page_id, (string) $token_data['page_id'])
     ) {
         return new WP_Error(

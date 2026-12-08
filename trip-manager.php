@@ -1,13 +1,13 @@
 <?php
 /**
- * Plugin Name: Trip Manager
+ * Plugin Name: Noiesmo Adventure Manager
  * Description: A flexible trip management system for adventures of all kinds.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: Michael Noiesen
  * Author URI: https://github.com/noiesmo
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain: trip-manager
+ * Text Domain: noiesmo-adventure-manager
  */
 
 if (!defined('ABSPATH')) {
@@ -46,7 +46,7 @@ function aussie_lap_kses_page_dropdown($html) {
  * Add a PayPal donation link to the Plugins screen.
  */
 function aussie_lap_trip_manager_add_donation_link($links) {
-    $links[] = '<a href="https://paypal.me/MichaelNoiesen" target="_blank" rel="noopener noreferrer">' . esc_html__('Donate', 'trip-manager') . '</a>';
+    $links[] = '<a href="https://paypal.me/MichaelNoiesen" target="_blank" rel="noopener noreferrer">' . esc_html__('Donate', 'noiesmo-adventure-manager') . '</a>';
     return $links;
 }
 add_filter('plugin_action_links_' . plugin_basename(__FILE__), 'aussie_lap_trip_manager_add_donation_link');
@@ -82,7 +82,7 @@ require_once __DIR__ . '/previous-adventures-display.php';
 require_once __DIR__ . '/gpx-manager.php';
 
 /**
- * Load public-facing Trip Manager stylesheets only where needed.
+ * Load public-facing Noiesmo Adventure Manager stylesheets only where needed.
  */
 function aussie_lap_enqueue_public_styles() {
 
@@ -146,24 +146,108 @@ function aussie_lap_enqueue_public_styles() {
 add_action('wp_enqueue_scripts', 'aussie_lap_enqueue_public_styles');
 
 /**
- * Create the Trip Manager administration menu.
+ * Enqueue admin form styles on Trip Update, Venue and Geocode screens.
+ */
+function aussie_lap_enqueue_admin_form_styles($hook) {
+
+    $screen = get_current_screen();
+
+    if (!$screen) {
+        return;
+    }
+
+    $post_edit_screen = (
+        in_array($hook, array('post.php', 'post-new.php'), true) &&
+        in_array($screen->post_type, array('lap_update', 'lap_venue', 'lap_stop', 'lap_photo'), true)
+    );
+
+    $post_list_screen = (
+        $hook === 'edit.php' &&
+        in_array($screen->id, array('edit-lap_update', 'edit-lap_venue', 'edit-lap_photo'), true)
+    );
+
+    $geocode_screen = (
+        $screen->id === 'aussie-lap-manager_page_aussie-lap-geocode'
+    );
+
+    $dashboard_screen = (
+        $screen->id === 'toplevel_page_aussie-lap-manager'
+    );
+
+    $import_screen = (
+        $screen->id === 'aussie-lap-manager_page_aussie-lap-import'
+    );
+
+    $bulk_photos_screen = (
+        $screen->id === 'aussie-lap-manager_page_aussie-lap-bulk-photos'
+    );
+
+    if (
+        !$post_edit_screen &&
+        !$post_list_screen &&
+        !$geocode_screen &&
+        !$dashboard_screen &&
+        !$import_screen &&
+        !$bulk_photos_screen
+    ) {
+        return;
+    }
+
+    $css_file = plugin_dir_path(__FILE__) . 'assets/css/admin-forms.css';
+
+    wp_enqueue_style(
+        'noiesmo-adventure-manager-admin-forms',
+        plugin_dir_url(__FILE__) . 'assets/css/admin-forms.css',
+        array(),
+        file_exists($css_file) ? filemtime($css_file) : '1.0.2'
+    );
+}
+add_action('admin_enqueue_scripts', 'aussie_lap_enqueue_admin_form_styles');
+
+/**
+ * Enqueue confirmation handling on the Reschedule Itinerary screen.
+ */
+function aussie_lap_enqueue_admin_confirmations($hook) {
+
+    $screen = get_current_screen();
+
+    if (!$screen || $screen->id !== 'aussie-lap-manager_page_aussie-lap-reschedule') {
+        return;
+    }
+
+    $js_file = plugin_dir_path(__FILE__) . 'assets/js/admin-confirmations.js';
+
+    wp_enqueue_script(
+        'noiesmo-adventure-manager-admin-confirmations',
+        plugin_dir_url(__FILE__) . 'assets/js/admin-confirmations.js',
+        array(),
+        file_exists($js_file) ? filemtime($js_file) : '1.0.2',
+        true
+    );
+}
+add_action('admin_enqueue_scripts', 'aussie_lap_enqueue_admin_confirmations');
+
+
+
+/**
+ * Create the Noiesmo Adventure Manager administration menu.
  */
 function aussie_lap_manager_menu() {
 
     add_menu_page(
-        'Trip Manager',
-        'Trip Manager',
+        'Noiesmo Adventure Manager',
+        'Noiesmo Adventure Manager',
         'edit_posts',
         'aussie-lap-manager',
         'aussie_lap_manager_dashboard',
         'dashicons-location-alt',
-        25
+        58
     );
 }
 add_action('admin_menu', 'aussie_lap_manager_menu', 9);
 
 /**
- * Organise the Trip Manager sidebar submenu.
+ * Organise the Noiesmo Adventure Manager sidebar submenu.
  * Existing menu entries and permissions are preserved.
  */
 function aussie_lap_organise_admin_menu() {
@@ -226,7 +310,7 @@ add_action('admin_menu', 'aussie_lap_organise_admin_menu', 999);
 
 
 /**
- * Trip Manager dashboard.
+ * Noiesmo Adventure Manager dashboard.
  */
 function aussie_lap_manager_dashboard() {
 
@@ -279,7 +363,7 @@ function aussie_lap_manager_dashboard() {
 
     <div class="wrap">
 
-        <h1>Trip Manager</h1>
+        <h1>Noiesmo Adventure Manager</h1>
 
         <p>
             Manage your trips, itineraries, destinations, venues, photos and updates.
@@ -287,29 +371,19 @@ function aussie_lap_manager_dashboard() {
 
         <h2>Trip Management</h2>
 
-        <div style="
-            display:grid;
-            grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
-            gap:20px;
-            max-width:1100px;
-            margin-top:20px;
-        ">
+        <div class="lap-admin-dashboard-grid">
 
             <?php foreach ($sections as $heading => $items) : ?>
 
-                <div class="card" style="
-                    margin:0;
-                    padding:15px 20px;
-                    max-width:none;
-                ">
+                <div class="card lap-admin-dashboard-card">
 
                     <h2><?php echo esc_html($heading); ?></h2>
 
-                    <ul style="list-style:disc;padding-left:20px;">
+                    <ul class="lap-admin-dashboard-links">
 
                         <?php foreach ($items as $item) : ?>
 
-                            <li style="margin-bottom:10px;">
+                            <li class="lap-admin-dashboard-link">
                                 <a href="<?php echo esc_url(admin_url($item[1])); ?>">
                                     <?php echo esc_html($item[0]); ?>
                                 </a>
@@ -325,7 +399,7 @@ function aussie_lap_manager_dashboard() {
 
         </div>
 
-        <p style="margin-top:25px;">
+        <p class="lap-admin-dashboard-footer">
             Select a management section above to manage your trip.
 
         </p>
@@ -1145,7 +1219,7 @@ function aussie_lap_stop_adventure_html($post) {
     </p>
 
     <select name="lap_adventure_id" id="lap_adventure_id" required
-        style="width:100%;">
+        class="lap-admin-full-width">
 
         <option value="">— Select an Adventure —</option>
 
@@ -1743,7 +1817,7 @@ function aussie_lap_save_extra_stop_fields($post_id) {
 }
 add_action('save_post_lap_stop', 'aussie_lap_save_extra_stop_fields');
 /**
- * Trip Manager - CSV Itinerary Importer
+ * Noiesmo Adventure Manager - CSV Itinerary Importer
  */
 
 add_action('admin_menu', function () {
@@ -1986,280 +2060,6 @@ function aussie_lap_stop_belongs_to_adventure($stop_id, $adventure_id) {
 }
 
 /**
- * Display the Trip Details settings page.
- */
-function aussie_lap_trip_details_page() {
-
-    if (!current_user_can('edit_posts')) {
-        return;
-    }
-
-    $details = aussie_lap_get_trip_details();
-    ?>
-
-    <div class="wrap">
-        <h1>Trip Details</h1>
-
-        <p>
-            Enter the details and terminology for your trip.
-            These settings will be used throughout Trip Manager
-            and its public pages as we connect each section.
-        </p>
-
-        <?php
-          // Read-only redirect flag used only to display the success notice.
-          $raw_trip_details_updated = '';
-          // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only GET parameter; it does not perform an action.
-          if (isset($_GET['updated']) && is_scalar($_GET['updated'])) {
-              // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only redirect parameter; it only controls a success notice.
-              $raw_trip_details_updated = wp_unslash($_GET['updated']);
-          }
-          $trip_details_updated = sanitize_text_field(wp_unslash($raw_trip_details_updated));
-          if ($trip_details_updated === '1') :
-          ?>
-            <div class="notice notice-success is-dismissible">
-                <p>Trip details saved successfully.</p>
-            </div>
-        <?php endif; ?>
-
-        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-            <input type="hidden" name="action" value="aussie_lap_save_trip_details">
-            <?php wp_nonce_field('aussie_lap_save_trip_details'); ?>
-
-            <table class="form-table" role="presentation">
-                <tr>
-                    <th scope="row"><label for="trip_title">Trip Title</label></th>
-                    <td>
-                        <input type="text" id="trip_title" name="trip_title"
-                            class="regular-text"
-                            value="<?php echo esc_attr($details['trip_title']); ?>" required>
-			    <p class="description">For example: Motorcycle Adventure, Road Trip or Mediterranean Cruise</p>
-                    </td>
-                </tr>
-
-                <tr>
-                    <th scope="row"><label for="activity_singular">Activity (singular)</label></th>
-                    <td>
-                        <input type="text" id="activity_singular" name="activity_singular"
-                            class="regular-text"
-                            value="<?php echo esc_attr($details['activity_singular']); ?>" required>
-                        <p class="description">For example: ride, cruise, hike or tour</p>
-                    </td>
-                </tr>
-
-                <tr>
-                    <th scope="row"><label for="activity_plural">Activity (plural)</label></th>
-                    <td>
-                        <input type="text" id="activity_plural" name="activity_plural"
-                            class="regular-text"
-                            value="<?php echo esc_attr($details['activity_plural']); ?>" required>
-                        <p class="description">For example: rides, cruises, hikes or tours</p>
-                    </td>
-                </tr>
-
-                <tr>
-                    <th scope="row"><label for="trip_description">Trip Description</label></th>
-                    <td>
-                        <input type="text" id="trip_description" name="trip_description"
-                            class="regular-text"
-                            value="<?php echo esc_attr($details['trip_description']); ?>" required>
-                        <p class="description">For example: motorcycle adventure or Mediterranean cruise</p>
-                    </td>
-                </tr>
-
-                <tr>
-                    <th scope="row"><label for="trip_website_url">Trip Website URL</label></th>
-                    <td>
-                        <input type="url" id="trip_website_url" name="trip_website_url"
-                            class="regular-text"
-                            value="<?php echo esc_attr($details['trip_website_url']); ?>"
-                            placeholder="https://example.com">
-                        <p class="description">The main website address for this trip, without a trailing slash.</p>
-                    </td>
-                </tr>
-
-                <tr>
-                    <th scope="row"><label for="trip_updates_page_id">Trip Updates Page</label></th>
-                    <td>
-                        <?php
-                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
-                        echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
-                            'name' => 'trip_updates_page_id',
-                            'id' => 'trip_updates_page_id',
-                            'selected' => absint($details['trip_updates_page_id']),
-                            'show_option_none' => '— Use existing default URL —',
-                            'option_none_value' => '0',
-                            'post_status' => 'publish',
-                            'echo' => false,
-                        )));
-                        ?>
-                        <p class="description">Select the published page where visitors can read your trip updates.</p>
-                    </td>
-                </tr>
-
-                <tr>
-                    <th scope="row"><label for="places_to_see_page_id">Places to See Page</label></th>
-                    <td>
-                        <?php
-                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
-                        echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
-                            'name' => 'places_to_see_page_id',
-                            'id' => 'places_to_see_page_id',
-                            'selected' => absint($details['places_to_see_page_id']),
-                            'show_option_none' => '— Use existing default URL —',
-                            'option_none_value' => '0',
-                            'post_status' => 'publish',
-                            'echo' => false,
-                        )));
-                        ?>
-                        <p class="description">Select the published page containing your places and attractions.</p>
-                    </td>
-                </tr>
-
-                <tr>
-                    <th scope="row"><label for="food_drink_venues_page_id">Food &amp; Drink Venues Page</label></th>
-                    <td>
-                        <?php
-                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The helper sanitises the dropdown HTML using wp_kses() with an explicit allowlist.
-                        echo aussie_lap_kses_page_dropdown(wp_dropdown_pages(array(
-                            'name' => 'food_drink_venues_page_id',
-                            'id' => 'food_drink_venues_page_id',
-                            'selected' => absint($details['food_drink_venues_page_id']),
-                            'show_option_none' => '— Use existing default URL —',
-                            'option_none_value' => '0',
-                            'post_status' => 'publish',
-                            'echo' => false,
-                        )));
-                        ?>
-                        <p class="description">Select the published page containing your food and drink venues.</p>
-                    </td>
-                </tr>
-
-                <tr>
-                    <th scope="row">Distance Tracking</th>
-                    <td>
-                        <label for="track_distance">
-                            <input type="checkbox" id="track_distance" name="track_distance" value="1"
-                                <?php checked(!empty($details['track_distance'])); ?>>
-                            Track trip distance
-                        </label>
-                        <p class="description">Enable this for trips where daily and total distance are relevant.</p>
-                    </td>
-                </tr>
-
-                <tr>
-                    <th scope="row"><label for="distance_unit">Distance Unit</label></th>
-                    <td>
-                        <select id="distance_unit" name="distance_unit">
-                            <option value="km" <?php selected($details['distance_unit'], 'km'); ?>>Kilometres (km)</option>
-                            <option value="mi" <?php selected($details['distance_unit'], 'mi'); ?>>Miles (mi)</option>
-                        </select>
-                        <p class="description">Choose the unit used for trip distances.</p>
-                    </td>
-                </tr>
-
-                <tr>
-                    <th scope="row"><label for="accommodation_currency">Accommodation Currency</label></th>
-                    <td>
-                        <select id="accommodation_currency" name="accommodation_currency">
-                            <option value="AUD" <?php selected($details['accommodation_currency'], 'AUD'); ?>>AUD — Australian Dollar</option>
-                            <option value="USD" <?php selected($details['accommodation_currency'], 'USD'); ?>>USD — US Dollar</option>
-                            <option value="EUR" <?php selected($details['accommodation_currency'], 'EUR'); ?>>EUR — Euro</option>
-                            <option value="GBP" <?php selected($details['accommodation_currency'], 'GBP'); ?>>GBP — British Pound</option>
-                            <option value="NZD" <?php selected($details['accommodation_currency'], 'NZD'); ?>>NZD — New Zealand Dollar</option>
-                            <option value="CAD" <?php selected($details['accommodation_currency'], 'CAD'); ?>>CAD — Canadian Dollar</option>
-                            <option value="CHF" <?php selected($details['accommodation_currency'], 'CHF'); ?>>CHF — Swiss Franc</option>
-                            <option value="JPY" <?php selected($details['accommodation_currency'], 'JPY'); ?>>JPY — Japanese Yen</option>
-                        </select>
-                        <p class="description">Choose the currency used for accommodation costs. Amounts are not converted.</p>
-                    </td>
-                </tr>
-            </table>
-
-            <?php submit_button('Save Trip Details'); ?>
-        </form>
-    </div>
-
-    <?php
-}
-
-/**
- * Securely save the Trip Details settings.
- */
-add_action('admin_post_aussie_lap_save_trip_details', function () {
-
-    if (!current_user_can('edit_posts')) {
-        wp_die('Permission denied.');
-    }
-
-    check_admin_referer('aussie_lap_save_trip_details');
-
-    $fields = array(
-        'trip_title',
-        'activity_singular',
-        'activity_plural',
-        'trip_description',
-    );
-
-    $details = array();
-
-    foreach ($fields as $field) {
-        $details[$field] = isset($_POST[$field])
-            ? sanitize_text_field(wp_unslash($_POST[$field]))
-            : '';
-    }
-
-    $details['trip_website_url'] = isset($_POST['trip_website_url'])
-        ? esc_url_raw(wp_unslash($_POST['trip_website_url']))
-        : '';
-
-    $details['trip_updates_page_id'] = isset($_POST['trip_updates_page_id'])
-        ? absint($_POST['trip_updates_page_id'])
-        : 0;
-
-    $details['places_to_see_page_id'] = isset($_POST['places_to_see_page_id'])
-        ? absint($_POST['places_to_see_page_id'])
-        : 0;
-    $details['food_drink_venues_page_id'] = isset($_POST['food_drink_venues_page_id'])
-        ? absint($_POST['food_drink_venues_page_id'])
-        : 0;
-
-    $details['track_distance'] = isset($_POST['track_distance']) ? 1 : 0;
-
-    $distance_unit = isset($_POST['distance_unit'])
-        ? sanitize_text_field(wp_unslash($_POST['distance_unit']))
-        : 'km';
-    $details['distance_unit'] = in_array($distance_unit, array('km', 'mi'), true)
-        ? $distance_unit
-        : 'km';
-
-    $currency = isset($_POST['accommodation_currency'])
-        ? sanitize_text_field(wp_unslash($_POST['accommodation_currency']))
-        : 'AUD';
-    $allowed_currencies = array('AUD', 'USD', 'EUR', 'GBP', 'NZD', 'CAD', 'CHF', 'JPY');
-    $details['accommodation_currency'] = in_array($currency, $allowed_currencies, true)
-        ? $currency
-        : 'AUD';
-
-    update_option('aussie_lap_trip_details', $details);
-
-        wp_safe_redirect(
-        add_query_arg(
-            array(
-                'page' => 'aussie-lap-geocode',
-                'adventure_id' => $adventure_id,
-                'processed' => $processed
-            ),
-            admin_url('admin.php')
-        )
-    );
-
-    exit;
-});
-
-
-
-/**
  * Normalise CSV column headings.
  */
 function aussie_lap_normalise_header($header) {
@@ -2347,7 +2147,7 @@ function aussie_lap_import_page() {
 
         <p>Select your prepared CSV file to create the initial itinerary.</p>
 
-        <div class="notice notice-info inline" style="padding: 10px 15px;">
+        <div class="notice notice-info inline lap-admin-notice-padding">
             <p><strong>Before importing:</strong> Download the resources below to help prepare your itinerary.</p>
             <p>
                 <a href="<?php echo esc_url(plugins_url('resources/itinerary-import-template-v2.csv', __FILE__)); ?>" class="button">
@@ -2364,7 +2164,7 @@ function aussie_lap_import_page() {
             <p><strong>Day Type:</strong> This optional column accepts Travel Day, Rest Day, At Sea, Port Day or Activity Day. Older CSV files using the Non-Travel Day column are still supported.</p>
         </div>
 
-        <div class="notice notice-info inline" style="padding: 10px 15px;">
+        <div class="notice notice-info inline lap-admin-notice-padding">
             <h2>Export Existing Itinerary</h2>
             <p>Download an Adventure's current itinerary as a CSV file. The export includes route via points when they have been saved.</p>
 
@@ -2602,7 +2402,7 @@ function aussie_lap_import_page() {
 	<?php endif; ?>
             <form method="post"
                   action="<?php echo esc_url(admin_url('admin-post.php')); ?>"
-                  style="display:inline-block; margin-top:10px;">
+                  class="lap-admin-cancel-import-form">
 
                 <input type="hidden" name="action"
                        value="aussie_lap_cancel_import">
@@ -2739,6 +2539,27 @@ add_action('admin_post_aussie_lap_export_itinerary', function () {
     $previous_destination_latitude = $adventure_start_latitude;
     $previous_destination_longitude = $adventure_start_longitude;
 
+    // Prevent spreadsheet formula injection in untrusted CSV text fields.
+    $csv_safe_row = function ($row, $text_columns) {
+        foreach ($text_columns as $column) {
+            if (!isset($row[$column]) || !is_string($row[$column])) {
+                continue;
+            }
+
+            if (preg_match('/^[\\x00-\\x20]*[=+\\-@]/', $row[$column])) {
+                $row[$column] = "'" . $row[$column];
+            }
+        }
+
+        return $row;
+    };
+
+    // Text columns in the 25-column itinerary section.
+    $csv_text_columns = array(
+        1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13,
+        15, 16, 18, 19, 20, 21, 24
+    );
+
     foreach ($stops as $stop) {
         $meta_value = function ($key) use ($stop) {
             $value = get_post_meta($stop->ID, '_' . $key, true);
@@ -2803,7 +2624,14 @@ add_action('admin_post_aussie_lap_export_itinerary', function () {
 
         // Existing Adventures without via points retain one conventional CSV row.
         if (empty($via_points)) {
-            fputcsv($output, array_merge($day_fields, array('', '', '', '', '')), ',', '"', '');
+            $csv_row = array_merge($day_fields, array('', '', '', '', ''));
+            fputcsv(
+                $output,
+                $csv_safe_row($csv_row, $csv_text_columns),
+                ',',
+                '"',
+                ''
+            );
         } else {
             usort($via_points, function ($a, $b) {
                 return (int) ($a['sequence'] ?? 0) <=> (int) ($b['sequence'] ?? 0);
@@ -2861,14 +2689,22 @@ add_action('admin_post_aussie_lap_export_itinerary', function () {
             });
 
             foreach ($route_rows as $index => $route_row) {
+                $csv_row = array_merge(
+                    $index === 0
+                        ? $day_fields
+                        : array_fill(0, count($day_fields), ''),
+                    $route_row
+                );
+
+                // Route columns 26-28 contain text; sequence and coordinates remain numeric.
+                $route_text_columns = array_merge(
+                    $csv_text_columns,
+                    array(26, 27)
+                );
+
                 fputcsv(
                     $output,
-                    array_merge(
-                        $index === 0
-                            ? $day_fields
-                            : array_fill(0, count($day_fields), ''),
-                        $route_row
-                    ),
+                    $csv_safe_row($csv_row, $route_text_columns),
                     ',',
                     '"',
                     ''
@@ -4036,7 +3872,7 @@ function aussie_lap_poi_adventure_html($post) {
     </p>
 
     <select name="lap_poi_adventure_id" id="lap_poi_adventure_id"
-        required style="width:100%;">
+        required class="lap-admin-full-width">
 
         <option value="">— Select an Adventure —</option>
 
@@ -4373,10 +4209,10 @@ function aussie_lap_poi_save_details($post_id) {
 }
 add_action('save_post_lap_poi', 'aussie_lap_poi_save_details');
 /**
- * Trip Manager - OpenStreetMap geocoding tool.
+ * Noiesmo Adventure Manager - OpenStreetMap geocoding tool.
  */
 
-// Add Geocode Stops to the Trip Manager menu.
+// Add Geocode Stops to the Noiesmo Adventure Manager menu.
 function aussie_lap_geocode_menu() {
 
     add_submenu_page(
@@ -4503,7 +4339,7 @@ function aussie_lap_geocode_page() {
 
         <?php if ($adventure_id) : ?>
 
-        <table class="widefat striped" style="max-width:600px">
+        <table class="widefat striped lap-geocode-summary">
             <tr>
                 <th>Total itinerary stops</th>
                 <td><?php echo esc_html($total); ?></td>
@@ -4832,15 +4668,10 @@ add_action('admin_post_aussie_lap_geocode_batch', function () {
                 ),
                 'https://nominatim.openstreetmap.org/search'
             );
-
-            $admin_email = get_option('admin_email');
-
-            $response = wp_remote_get($url, array(
+$response = wp_remote_get($url, array(
                 'timeout' => 20,
                 'headers' => array(
-                    'User-Agent' =>
-                        'TripManager/1.0 (' .
-                        sanitize_email($admin_email) . ')'
+                    'User-Agent' => 'NoiesmoAdventureManager/1.0.2 (https://github.com/noiesmo/trip-manager)'
                 )
             ));
 
@@ -5539,7 +5370,7 @@ function aussie_lap_reschedule_page() {
 
             if (!empty($result['changes'])) {
 
-                echo '<form method="post" style="margin-top:20px;">';
+                echo '<form method="post" class="lap-admin-reschedule-form">';
 
                 wp_nonce_field(
                     'aussie_lap_reschedule_apply',
@@ -5644,7 +5475,7 @@ function aussie_lap_reschedule_page() {
 /*
  * Clear an existing delay notification.
  */
-echo '<hr style="margin:30px 0;">';
+echo '<hr class="lap-admin-section-divider">';
 echo '<h2>Clear Delay Notification</h2>';
 echo '<p>Select an itinerary day to remove its public trip-delay notification. No dates or day numbers will be changed.</p>';
 
@@ -5669,7 +5500,7 @@ if (empty($noted_stops)) {
 
 } else {
 
-    echo '<form method="post" onsubmit="return confirm(\'Are you sure you want to clear this delay notification?\');">';
+    echo '<form method="post" class="lap-clear-delay-form">';
 
     wp_nonce_field(
         'aussie_lap_clear_note',
@@ -5718,7 +5549,7 @@ function aussie_lap_poi_admin_instructions() {
     }
 
     ?>
-    <div class="notice notice-info" style="padding: 12px 16px;">
+    <div class="notice notice-info lap-admin-notice-padding">
 
         <h2>Managing Places of Interest</h2>
 
@@ -5809,7 +5640,7 @@ function aussie_lap_stop_admin_instructions() {
     }
 
     ?>
-    <div class="notice notice-info" style="padding: 12px 16px;">
+    <div class="notice notice-info lap-admin-notice-padding">
 
         <h2>Managing Itinerary Stops</h2>
 
@@ -5966,7 +5797,7 @@ function aussie_lap_adventure_admin_instructions() {
     }
 
     ?>
-    <div class="notice notice-info" style="padding: 12px 16px;">
+    <div class="notice notice-info lap-admin-notice-padding">
 
         <h2>Managing Adventures</h2>
 
@@ -6039,7 +5870,7 @@ function aussie_lap_adventure_admin_instructions() {
         <p>
             After creating the Adventure, add its itinerary stops, places
             of interest, venues, photos and updates using the corresponding
-            sections in Trip Manager. Make sure each item is associated
+            sections in Noiesmo Adventure Manager. Make sure each item is associated
             with the correct Adventure.
         </p>
 

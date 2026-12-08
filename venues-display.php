@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Trip Manager - Food & Drink Venues display.
+ * Noiesmo Adventure Manager - Food & Drink Venues display.
  *
  */
 

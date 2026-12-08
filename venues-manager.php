@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Trip Manager - Food & Drink Venues
+ * Noiesmo Adventure Manager - Food & Drink Venues
  *
  * Provides an administration area for food and drink venues
  * associated with a trip.
@@ -113,7 +113,7 @@ function aussie_lap_venue_adventure_html($post) {
     </p>
 
     <select name="lap_venue_adventure_id" id="lap_venue_adventure_id"
-        required style="width:100%;">
+        class="lap-admin-full-width" required>
 
         <option value="">— Select an Adventure —</option>
 
@@ -245,41 +245,6 @@ function aussie_lap_venue_details_callback($post) {
 	    )
 	));
     ?>
-
-    <style>
-        .lap-venue-field {
-            margin-bottom: 18px;
-        }
-
-        .lap-venue-field label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: 6px;
-        }
-
-        .lap-venue-field input,
-        .lap-venue-field select,
-        .lap-venue-field textarea {
-            width: 100%;
-            max-width: 650px;
-        }
-
-        .lap-venue-field .description {
-            color: #666;
-            margin-top: 5px;
-        }
-
-        .lap-venue-coordinates {
-            display: flex;
-            gap: 20px;
-            flex-wrap: wrap;
-        }
-
-        .lap-venue-coordinates > div {
-            flex: 1;
-            min-width: 180px;
-        }
-    </style>
 
     <div class="lap-venue-field">
 
@@ -688,7 +653,7 @@ function aussie_lap_venue_admin_instructions() {
     $add_url = admin_url('post-new.php?post_type=lap_venue');
     ?>
 
-    <div class="notice notice-info" style="padding:12px 15px;">
+    <div class="notice notice-info lap-admin-notice-padding">
 
         <h2>Managing Food &amp; Drink Venues</h2>
 

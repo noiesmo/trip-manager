@@ -132,7 +132,7 @@ function aussie_lap_photo_adventure_html($post) {
     </p>
 
     <select name="lap_photo_adventure_id" id="lap_photo_adventure_id"
-        required style="width:100%;">
+        required class="lap-admin-full-width">
 
         <option value="">— Select an Adventure —</option>
 
@@ -326,7 +326,7 @@ function aussie_lap_photo_details_html($post) {
     ?>
     <p>
         <label for="lap_photo_stop"><strong>Itinerary Stop</strong></label><br>
-        <select name="lap_photo_stop" id="lap_photo_stop" required style="width:100%;max-width:500px;">
+        <select name="lap_photo_stop" id="lap_photo_stop" required class="lap-photo-stop-select">
             <option value="">— Select an itinerary stop —</option>
             <?php foreach ($stops as $stop) : ?>
                 <option value="<?php echo esc_attr($stop->ID); ?>"
@@ -342,7 +342,7 @@ function aussie_lap_photo_details_html($post) {
         <input type="number" min="0" step="1"
             name="lap_photo_order" id="lap_photo_order"
             value="<?php echo esc_attr($photo_order); ?>"
-            style="width:100px;">
+            class="lap-photo-order-input">
         <span class="description">Lower numbers appear first within this stop.</span>
     </p>
 
@@ -379,13 +379,13 @@ function aussie_lap_photo_details_html($post) {
     </button>
 
     <button type="button" class="button" id="lap_photo_remove_video"
-        <?php echo $video_id ? '' : 'style="display:none;"'; ?>>
+        <?php echo $video_id ? '' : 'class="lap-admin-hidden"'; ?>>
         Remove Video
     </button>
 
-    <div id="lap_photo_video_preview" style="margin-top:12px;">
+    <div id="lap_photo_video_preview" class="lap-photo-video-preview">
         <?php if ($video_url) : ?>
-            <video controls preload="metadata" style="max-width:500px;width:100%;">
+            <video controls preload="metadata" class="lap-photo-video">
                 <source src="<?php echo esc_url($video_url); ?>">
             </video>
         <?php endif; ?>
@@ -528,6 +528,14 @@ function aussie_lap_gallery_shortcode($atts = array()) {
     if (empty($stops)) {
         return $stop_id ? '' : '<p>Trip photographs will appear here during this Adventure.</p>';
     }
+
+    wp_enqueue_script(
+        'aussie-lap-photos-gallery',
+        plugins_url('assets/js/photos-gallery.js', __FILE__),
+        array(),
+        '1.0.2',
+        true
+    );
 
     ob_start();
     ?>
@@ -708,46 +716,6 @@ function aussie_lap_gallery_shortcode($atts = array()) {
         <p class="lap-photo-lightbox-title"></p>
     </dialog>
 
-    <script>
-    (function () {
-        const instance = document.currentScript.parentElement;
-        if (!instance) return;
-
-        const gallery = instance.querySelector('.lap-photo-gallery');
-        const dialog = instance.querySelector('.lap-photo-lightbox');
-        if (!gallery || !dialog) return;
-
-        const dialogImage = dialog.querySelector('img');
-        const dialogTitle = dialog.querySelector('.lap-photo-lightbox-title');
-        const closeButton = dialog.querySelector('.lap-photo-close');
-
-        gallery.querySelectorAll('.lap-photo-enlarge').forEach(function (link) {
-            link.addEventListener('click', function (event) {
-                event.preventDefault();
-                dialogImage.src = link.href;
-                dialogImage.alt = link.dataset.photoTitle || '';
-                dialogTitle.textContent = link.dataset.photoTitle || '';
-                dialog.showModal();
-            });
-        });
-
-        closeButton.addEventListener('click', function () {
-            dialog.close();
-            dialogImage.src = '';
-        });
-
-        dialog.addEventListener('click', function (event) {
-            if (event.target === dialog) {
-                dialog.close();
-                dialogImage.src = '';
-            }
-        });
-
-        dialog.addEventListener('close', function () {
-            dialogImage.src = '';
-        });
-    })();
-    </script>
     </div>
     <?php
 
@@ -775,7 +743,7 @@ add_action('admin_menu', 'aussie_lap_bulk_photos_menu');
  */
 function aussie_lap_bulk_photos_admin_scripts($hook) {
 
-    if ($hook !== 'trip-manager_page_aussie-lap-bulk-photos') {
+    if ($hook !== 'noiesmo-adventure-manager_page_aussie-lap-bulk-photos') {
         return;
     }
 
@@ -858,6 +826,33 @@ function aussie_lap_bulk_photos_admin_scripts($hook) {
 
                 photoFrame.open();
             });
+
+
+            var adventureSelect = document.getElementById('lap_bulk_photo_adventure');
+            var stopSelect = document.getElementById('lap_bulk_photo_stop');
+
+            if (adventureSelect && stopSelect) {
+                stopSelect.disabled = true;
+
+                adventureSelect.addEventListener('change', function() {
+                    var adventureId = this.value;
+                    stopSelect.value = '';
+
+                    Array.from(stopSelect.options).forEach(function(option) {
+                        if (!option.value) {
+                            option.hidden = false;
+                            return;
+                        }
+
+                        option.hidden = (
+                            !adventureId ||
+                            option.dataset.adventureId !== adventureId
+                        );
+                    });
+
+                    stopSelect.disabled = !adventureId;
+                });
+            }
 
         });
     ");
@@ -1128,8 +1123,7 @@ function aussie_lap_bulk_photos_page() {
             No photographs selected.
         </p>
 
-        <div id="lap_bulk_photo_preview"
-            style="display:flex;flex-wrap:wrap;gap:15px;margin-top:15px;">
+        <div id="lap_bulk_photo_preview" class="lap-bulk-photo-preview">
         </div>
         <input type="hidden"
             name="lap_bulk_photo_ids"
@@ -1142,42 +1136,6 @@ function aussie_lap_bulk_photos_page() {
 	    Create Draft Photos
 	</button>
 	</form>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-
-    const adventureSelect = document.getElementById('lap_bulk_photo_adventure');
-    const stopSelect = document.getElementById('lap_bulk_photo_stop');
-
-    if (!adventureSelect || !stopSelect) {
-        return;
-    }
-
-    stopSelect.disabled = true;
-
-    adventureSelect.addEventListener('change', function () {
-
-        const adventureId = this.value;
-
-        stopSelect.value = '';
-
-        Array.from(stopSelect.options).forEach(function (option) {
-
-            if (!option.value) {
-                option.hidden = false;
-                return;
-            }
-
-            option.hidden = (
-                !adventureId ||
-                option.dataset.adventureId !== adventureId
-            );
-        });
-
-        stopSelect.disabled = !adventureId;
-    });
-
-});
-</script>
     </div>
 
     <?php
@@ -1200,7 +1158,7 @@ function aussie_lap_photo_admin_instructions() {
     $bulk_url = admin_url('admin.php?page=aussie-lap-bulk-photos');
     ?>
 
-    <div class="notice notice-info" style="padding:12px 15px;">
+    <div class="notice notice-info lap-admin-notice-padding">
 
         <h2>Managing Trip Photos / Videos</h2>
 

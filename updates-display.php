@@ -117,7 +117,7 @@ function aussie_lap_update_adventure_html($post) {
     </p>
 
     <select name="lap_update_adventure_id" id="lap_update_adventure_id"
-        required style="width:100%;">
+        class="lap-admin-full-width" required>
 
         <option value="">— Select an Adventure —</option>
 
@@ -245,8 +245,8 @@ function aussie_lap_update_details_html($post) {
             <td>
                 <input type="number" min="1" step="1"
                     name="lap_update_day" id="lap_update_day"
-                    value="<?php echo esc_attr($fields['day']); ?>"
-                    style="width:120px;">
+                    class="lap-admin-number-input"
+                    value="<?php echo esc_attr($fields['day']); ?>">
                 <p class="description">For example, 1 for Day 01.</p>
             </td>
         </tr>
@@ -264,7 +264,7 @@ function aussie_lap_update_details_html($post) {
             <th><label for="lap_update_stop">Itinerary Stop</label></th>
             <td>
                 <select name="lap_update_stop" id="lap_update_stop"
-                    style="width:100%;max-width:400px;">
+                    class="lap-admin-stop-select">
                     <option value="">— Select an itinerary stop —</option>
                     <?php foreach ($stops as $stop) : ?>
                         <option value="<?php echo esc_attr($stop->ID); ?>"
@@ -299,8 +299,8 @@ function aussie_lap_update_details_html($post) {
             <td>
                 <input type="number" min="0" step="0.1"
                     name="lap_update_distance" id="lap_update_distance"
-                    value="<?php echo esc_attr($fields['distance']); ?>"
-                    style="width:120px;">
+                    class="lap-admin-number-input"
+                    value="<?php echo esc_attr($fields['distance']); ?>">
                 <p class="description">
                     Enter the actual distance travelled in <?php echo esc_html($distance_unit); ?>, not the planned distance.
                 </p>
@@ -546,9 +546,7 @@ function aussie_lap_facebook_sharing_html($post) {
         Tick this when you want to prepare this update for Facebook.
         Nothing will be published automatically.
     </p>
-    <div id="lap-update-fb-status"
-        style="margin:12px 0;padding:12px;background:#f0f6fc;
-        border-left:4px solid #2271b1;">
+    <div id="lap-update-fb-status" class="lap-update-fb-status">
 
         <strong>Facebook sharing status:</strong>
 
@@ -606,99 +604,11 @@ function aussie_lap_facebook_sharing_html($post) {
 
     <p><strong>Facebook post preview</strong></p>
 
-    <div id="lap-update-fb-preview"
-        style="background:#f6f7f7;color:#1d2327;
-        border:1px solid #c3c4c7;padding:15px;
-        border-radius:5px;white-space:pre-wrap;
-        min-height:100px;"><?php echo esc_html($message); ?></div>
-    <script>
-    (function () {
+<div id="lap-update-fb-preview" class="lap-update-fb-preview"
+    data-trip-title="<?php echo esc_attr($trip_title); ?>"
+    data-activity-singular="<?php echo esc_attr($activity_singular); ?>"
+    data-destination="<?php echo esc_url($trip_updates_url); ?>"><?php echo esc_html($message); ?></div>
 
-        const message = document.getElementById('lap_update_fb_message');
-        const preview = document.getElementById('lap-update-fb-preview');
-    const shareCheckbox = document.getElementById(
-        'lap_update_fb_share_enabled'
-    );
-
-    const statusText = document.getElementById(
-        'lap-update-fb-status-text'
-    );
-
-    function updateShareStatus() {
-
-        statusText.textContent = shareCheckbox.checked
-            ? 'Ready for review — not published.'
-            : 'Not selected.';
-    }
-
-    shareCheckbox.addEventListener('change', updateShareStatus);
-        const title = document.getElementById('title');
-        const day = document.getElementById('lap_update_day');
-        const finish = document.getElementById('lap_update_finish');
-
-        const customized = document.getElementById(
-            'lap_update_fb_message_customized'
-        );
-
-        let manuallyEdited = customized.value === '1';
-
-        const tripTitle = <?php echo wp_json_encode($trip_title); ?>;
-        const activitySingular = <?php echo wp_json_encode($activity_singular); ?>;
-        const destination = <?php echo wp_json_encode($trip_updates_url); ?>;
-
-        function updateMessage() {
-
-            if (!manuallyEdited) {
-
-                const dayValue = day ? day.value.trim() : '';
-                const titleValue = title ? title.value.trim() : '';
-
-                const heading = dayValue
-                    ? 'Day ' + dayValue + ' of my ' + tripTitle + '!'
-                    : 'Another update from my ' + tripTitle + '!';
-
-        const finishValue = finish ? finish.value.trim() : '';
-
-        message.value =
-            heading + '\n\n' +
-            (titleValue || 'A new trip update') +
-            (finishValue ? '\n\nToday\'s ' + activitySingular + ' ended in ' + finishValue + '.' : '') +
-            '\n\nFollow my journey and read the latest updates:\n' +
-            destination;
-
-            }
-
-            preview.textContent = message.value;
-        }
-
-        message.addEventListener('input', function () {
-            manuallyEdited = true;
-            customized.value = '1';
-            updateMessage();
-        });
-
-        document.getElementById('lap-update-fb-reset')
-            .addEventListener('click', function () {
-                manuallyEdited = false;
-                customized.value = '0';
-                updateMessage();
-            });
-
-        if (title) {
-            title.addEventListener('input', updateMessage);
-        }
-
-        if (day) {
-            day.addEventListener('input', updateMessage);
-        }
-    if (finish) {
-        finish.addEventListener('input', updateMessage);
-    }
-
-        updateMessage();
-
-    })();
-    </script>
 
     <?php
 }
@@ -910,33 +820,6 @@ function aussie_lap_updates_shortcode($atts = array()) {
 
     ob_start();
     ?>
-
-<style>
-        .lap-review-meal {
-            background: #f5f7f8;
-            border: 1px solid #dcdcde;
-            padding: 15px;
-            margin: 12px 0;
-            border-radius: 5px;
-        }
-
-        .lap-review-meal label {
-            font-weight: 600;
-        }
-
-        .lap-meal-image-preview img {
-            max-width: 250px;
-            height: auto;
-            display: block;
-            margin: 10px 0;
-            border-radius: 4px;
-        }
-
-        .lap-meal-remove {
-            color: #b32d2e !important;
-        }
-
-</style>
 
 <div class="lap-trip-updates">
 
@@ -1267,54 +1150,13 @@ function aussie_lap_venue_reviews_meta_box($post) {
     }
     ?>
 
-    <style>
-        .lap-review-entry {
-            border: 1px solid #ccd0d4;
-            background: #fff;
-            padding: 16px;
-            margin: 15px 0;
-            border-radius: 5px;
-        }
-
-        .lap-review-entry h3 {
-            margin-top: 0;
-        }
-
-        .lap-review-field {
-            margin-bottom: 14px;
-        }
-
-        .lap-review-field label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: 5px;
-        }
-
-        .lap-review-field input,
-        .lap-review-field select,
-        .lap-review-field textarea {
-            width: 100%;
-            max-width: 650px;
-        }
-
-        .lap-review-new-venue {
-            background: #f5f7f8;
-            padding: 12px;
-            margin-top: 12px;
-            border-left: 3px solid #2271b1;
-        }
-
-        .lap-review-remove {
-            color: #b32d2e !important;
-        }
-    </style>
-
     <p>
         Add a review for each pub, roadhouse or restaurant visited
         during this day's trip.
     </p>
 
-    <div id="lap-venue-reviews">
+<div id="lap-venue-reviews"
+    data-next-review-index="<?php echo esc_attr(count($reviews)); ?>">
 
         <?php foreach ($reviews as $index => $review) : ?>
 
@@ -1352,9 +1194,7 @@ function aussie_lap_venue_reviews_meta_box($post) {
                     </select>
 
                 </div>
-
-                <div class="lap-review-new-venue"
-                    style="display:none;">
+                <div class="lap-review-new-venue">
 
                     <div class="lap-review-field">
                         <label>New Venue Name</label>
@@ -1545,6 +1385,16 @@ function aussie_lap_venue_reviews_meta_box($post) {
 
     </div>
 
+    <template id="lap-review-venue-options">
+        <option value="">Select an existing venue</option>
+
+        <?php foreach ($venues as $venue) : ?>
+            <option value="<?php echo esc_attr($venue->ID); ?>">
+                <?php echo esc_html($venue->post_title); ?>
+            </option>
+        <?php endforeach; ?>
+    </template>
+
     <button type="button" class="button button-primary"
         id="lap-add-venue-review">
         + Add Venue Review
@@ -1555,284 +1405,7 @@ function aussie_lap_venue_reviews_meta_box($post) {
         Meal details and photographs will be added in the next stage.
     </p>
 
-    <script>
-    jQuery(function($) {
 
-        let reviewIndex = <?php echo count($reviews); ?>;
-
-        function updateNewVenueFields(row) {
-
-            const select = row.find('.lap-review-venue-select');
-            const fields = row.find('.lap-review-new-venue');
-
-            fields.toggle(select.val() === 'new');
-        }
-
-        $('#lap-venue-reviews').on(
-            'change',
-            '.lap-review-venue-select',
-            function() {
-                updateNewVenueFields($(this).closest('.lap-review-entry'));
-            }
-        );
-
-        $('#lap-venue-reviews').on(
-            'click',
-            '.lap-review-remove',
-            function() {
-                $(this).closest('.lap-review-entry').remove();
-            }
-        );
-
-        // Generate unique meal field indexes.
-        let mealIndexCounter = 0;
-
-        // Add a meal to a venue review.
-        $('#lap-venue-reviews').on('click', '.lap-meal-add', function() {
-
-            const row = $(this).closest('.lap-review-entry');
-
-            const venueSelect = row.find('.lap-review-venue-select');
-            const match = venueSelect.attr('name').match(
-                /lap_update_venue_reviews\[([^\]]+)\]/
-            );
-
-            if (!match) {
-                return;
-            }
-
-            const reviewIndex = match[1];
-            const mealIndex = 'new_' + mealIndexCounter++;
-
-            const meal = `
-                <div class="lap-review-meal">
-
-                    <div class="lap-review-field">
-                        <label>Meal / Food Ordered</label>
-                        <input type="text"
-                            name="lap_update_venue_reviews[${reviewIndex}][meals][${mealIndex}][name]">
-                    </div>
-
-                    <div class="lap-review-field">
-                        <label>Meal Rating</label>
-                        <select name="lap_update_venue_reviews[${reviewIndex}][meals][${mealIndex}][rating]">
-                            <option value="">Not rated</option>
-                            <option value="5">5 / 5 stars</option>
-                            <option value="4">4 / 5 stars</option>
-                            <option value="3">3 / 5 stars</option>
-                            <option value="2">2 / 5 stars</option>
-                            <option value="1">1 / 5 stars</option>
-                        </select>
-                    </div>
-
-                    <div class="lap-review-field">
-                        <label>Meal Feedback</label>
-                        <textarea rows="3"
-                            name="lap_update_venue_reviews[${reviewIndex}][meals][${mealIndex}][feedback]"></textarea>
-                    </div>
-
-                    <input type="hidden"
-                        class="lap-meal-image-id"
-                        name="lap_update_venue_reviews[${reviewIndex}][meals][${mealIndex}][image_id]"
-                        value="">
-
-                    <div class="lap-meal-image-preview"></div>
-
-                    <button type="button" class="button lap-meal-upload">
-                        Choose Meal Photo
-                    </button>
-
-                    <button type="button" class="button lap-meal-remove-image">
-                        Remove Photo
-                    </button>
-
-                    <button type="button" class="button lap-meal-remove">
-                        Remove Meal
-                    </button>
-
-                </div>
-            `;
-
-            row.find('.lap-review-meals').append(meal);
-
-        });
-
-
-        // Remove a meal.
-        $('#lap-venue-reviews').on('click', '.lap-meal-remove', function() {
-            $(this).closest('.lap-review-meal').remove();
-        });
-
-
-        // Open the WordPress Media Library.
-        $('#lap-venue-reviews').on('click', '.lap-meal-upload', function(event) {
-
-            event.preventDefault();
-
-            const meal = $(this).closest('.lap-review-meal');
-
-            const mediaFrame = wp.media({
-                title: 'Choose Meal Photograph',
-                button: {
-                    text: 'Use This Photo'
-                },
-                multiple: false,
-                library: {
-                    type: 'image'
-                }
-            });
-
-            mediaFrame.on('select', function() {
-
-                const attachment = mediaFrame
-                    .state()
-                    .get('selection')
-                    .first()
-                    .toJSON();
-
-                meal.find('.lap-meal-image-id').val(attachment.id);
-
-                const imageUrl = attachment.sizes &&
-                    attachment.sizes.medium
-                    ? attachment.sizes.medium.url
-                    : attachment.url;
-
-                meal.find('.lap-meal-image-preview').html(
-                    $('<img>').attr('src', imageUrl).css({
-                        'max-width': '250px',
-                        'height': 'auto',
-                        'display': 'block',
-                        'margin': '10px 0'
-                    })
-                );
-
-            });
-
-            mediaFrame.open();
-
-        });
-
-
-        // Remove a selected meal photograph.
-        $('#lap-venue-reviews').on('click', '.lap-meal-remove-image', function() {
-
-            const meal = $(this).closest('.lap-review-meal');
-
-            meal.find('.lap-meal-image-id').val('');
-            meal.find('.lap-meal-image-preview').empty();
-
-        });
-
-        $('#lap-add-venue-review').on('click', function() {
-
-            const index = reviewIndex++;
-
-            const template = `
-                <div class="lap-review-entry">
-
-                    <h3>Venue Review</h3>
-
-                    <div class="lap-review-field">
-                        <label>Venue</label>
-
-                        <select
-                            name="lap_update_venue_reviews[${index}][venue_id]"
-                            class="lap-review-venue-select">
-
-                            <option value="">Select an existing venue</option>
-
-                            <?php foreach ($venues as $venue) : ?>
-                                <option value="<?php echo esc_attr($venue->ID); ?>">
-                                    <?php echo esc_html($venue->post_title); ?>
-                                </option>
-                            <?php endforeach; ?>
-
-                            <option value="new">+ Add a New Venue</option>
-
-                        </select>
-                    </div>
-
-                    <div class="lap-review-new-venue" style="display:none;">
-
-                        <div class="lap-review-field">
-                            <label>New Venue Name</label>
-                            <input type="text"
-                                name="lap_update_venue_reviews[${index}][new_venue_title]">
-                        </div>
-
-                        <div class="lap-review-field">
-                            <label>Venue Type</label>
-
-                            <select name="lap_update_venue_reviews[${index}][new_venue_type]">
-                                <option value="">Select venue type</option>
-                                <option>Country Pub</option>
-                                <option>Historic Pub</option>
-                                <option>Outback Pub</option>
-                                <option>Roadhouse</option>
-                                <option>Restaurant</option>
-                                <option>Brewery</option>
-                                <option>Hotel Bistro</option>
-                                <option>Other</option>
-                            </select>
-                        </div>
-
-                        <div class="lap-review-field">
-                            <label>Address / Location</label>
-                            <input type="text"
-                                name="lap_update_venue_reviews[${index}][new_venue_address]">
-                        </div>
-
-                    </div>
-
-                    <div class="lap-review-field">
-                        <label>Overall Venue Rating</label>
-
-                        <select name="lap_update_venue_reviews[${index}][rating]">
-                            <option value="">Not rated</option>
-                            <option value="5">5 / 5 stars</option>
-                            <option value="4">4 / 5 stars</option>
-                            <option value="3">3 / 5 stars</option>
-                            <option value="2">2 / 5 stars</option>
-                            <option value="1">1 / 5 stars</option>
-                        </select>
-                    </div>
-
-                    <div class="lap-review-field">
-                        <label>Venue Feedback</label>
-
-                        <textarea rows="4"
-                            name="lap_update_venue_reviews[${index}][feedback]"></textarea>
-                    </div>
-
-                    <hr>
-
-                    <h4>Meals at this Venue</h4>
-
-                    <div class="lap-review-meals"></div>
-
-                    <button type="button" class="button lap-meal-add">
-                        + Add Meal
-                    </button>
-
-
-                    <button type="button"
-                        class="button lap-review-remove">
-                        Remove Venue Review
-                    </button>
-
-                </div>
-            `;
-
-            $('#lap-venue-reviews').append(template);
-
-        });
-
-        $('#lap-venue-reviews .lap-review-entry').each(function() {
-            updateNewVenueFields($(this));
-        });
-
-    });
-    </script>
 
     <?php
 }
@@ -2152,7 +1725,6 @@ add_action('transition_post_status', function ($new_status, $old_status, $post) 
  * Enable the WordPress Media Library on Trip Update editing screens.
  */
 add_action('admin_enqueue_scripts', function ($hook) {
-
     if (!in_array($hook, array('post.php', 'post-new.php'), true)) {
         return;
     }
@@ -2163,9 +1735,21 @@ add_action('admin_enqueue_scripts', function ($hook) {
         return;
     }
 
+    // Enable the WordPress Media Library.
     wp_enqueue_media();
 
+    // Load Trip Update administration JavaScript.
+    $js_file = plugin_dir_path(__FILE__) . 'assets/js/update-admin.js';
+
+    wp_enqueue_script(
+        'noiesmo-update-admin',
+        plugins_url('assets/js/update-admin.js', __FILE__),
+        array('jquery'),
+        file_exists($js_file) ? filemtime($js_file) : '1.0.2',
+        true
+    );
 });
+
 /**
  * Display instructions on the Trip Updates admin screen.
  */
@@ -2192,7 +1776,7 @@ function aussie_lap_update_admin_instructions() {
     $add_url = admin_url('post-new.php?post_type=lap_update');
     ?>
 
-    <div class="notice notice-info" style="padding:12px 15px;">
+    <div class="notice notice-info lap-admin-notice-padding">
 
         <h2>Managing Trip Updates</h2>
 

@@ -1,0 +1,232 @@
+/* Admin review and venue editing form styles. */
+
+.lap-review-entry {
+            border: 1px solid #ccd0d4;
+            background: #fff;
+            padding: 16px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+
+        .lap-review-entry h3 {
+            margin-top: 0;
+        }
+
+        .lap-review-field {
+            margin-bottom: 14px;
+        }
+
+        .lap-review-field label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .lap-review-field input,
+        .lap-review-field select,
+        .lap-review-field textarea {
+            width: 100%;
+            max-width: 650px;
+        }
+
+        .lap-review-new-venue {
+    display: none;
+            background: #f5f7f8;
+            padding: 12px;
+            margin-top: 12px;
+            border-left: 3px solid #2271b1;
+        }
+
+        .lap-review-remove {
+            color: #b32d2e !important;
+        }
+
+.lap-venue-field {
+            margin-bottom: 18px;
+        }
+
+        .lap-venue-field label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .lap-venue-field input,
+        .lap-venue-field select,
+        .lap-venue-field textarea {
+            width: 100%;
+            max-width: 650px;
+        }
+
+        .lap-venue-field .description {
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .lap-venue-coordinates {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .lap-venue-coordinates > div {
+            flex: 1;
+            min-width: 180px;
+        }
+
+/* Shared administration form styling. */
+.lap-admin-full-width {
+    width: 100%;
+}
+
+.lap-admin-number-input {
+    width: 120px;
+}
+
+.lap-admin-stop-select {
+    width: 100%;
+    max-width: 400px;
+}
+
+.lap-update-fb-status {
+    margin: 12px 0;
+    padding: 12px;
+    background: #f0f6fc;
+    border-left: 4px solid #2271b1;
+}
+
+.lap-update-fb-preview {
+    background: #f6f7f7;
+    color: #1d2327;
+    border: 1px solid #c3c4c7;
+    padding: 15px;
+    border-radius: 5px;
+    white-space: pre-wrap;
+    min-height: 100px;
+}
+
+.lap-admin-notice-padding {
+    padding: 12px 15px;
+}
+
+
+/* Geocoding summary table. */
+.lap-geocode-summary {
+    max-width: 600px;
+}
+
+ 
+/* Main administration dashboard. */
+.lap-admin-dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+    max-width: 1100px;
+    margin-top: 20px;
+}
+
+.lap-admin-dashboard-card {
+    margin: 0;
+    padding: 15px 20px;
+    max-width: none;
+}
+
+.lap-admin-dashboard-links {
+    list-style: disc;
+    padding-left: 20px;
+}
+
+.lap-admin-dashboard-link {
+    margin-bottom: 10px;
+}
+
+.lap-admin-dashboard-footer {
+    margin-top: 25px;
+}
+
+
+/* Import and itinerary administration spacing. */
+.lap-admin-cancel-import-form {
+    display: inline-block;
+    margin-top: 10px;
+}
+
+.lap-admin-reschedule-form {
+    margin-top: 20px;
+}
+
+.lap-admin-section-divider {
+    margin: 30px 0;
+}
+
+
+/* Facebook publishing administration. */
+.lap-fb-adventure-filter {
+    margin: 15px 0;
+}
+
+.lap-fb-status-uncertain {
+    color: #996800;
+}
+
+.lap-fb-status-published {
+    color: #008a20;
+}
+
+.lap-fb-status-failed {
+    color: #d63638;
+}
+
+.lap-fb-message-preview {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    padding: 15px;
+    max-width: 700px;
+    white-space: pre-wrap;
+}
+
+.lap-fb-public-warning {
+    background: #fcf0f1;
+    border-left: 4px solid #d63638;
+    padding: 10px 12px;
+    margin: 12px 0;
+}
+
+
+/* Delay administration. */
+.lap-admin-day-number {
+    width: 120px;
+}
+
+
+/* Conditional administration controls. */
+.lap-admin-hidden {
+    display: none;
+}
+
+
+/* Photo and video administration. */
+.lap-photo-stop-select {
+    width: 100%;
+    max-width: 500px;
+}
+
+.lap-photo-order-input {
+    width: 100px;
+}
+
+.lap-photo-video-preview {
+    margin-top: 12px;
+}
+
+.lap-photo-video {
+    max-width: 500px;
+    width: 100%;
+}
+
+.lap-bulk-photo-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 15px;
+}

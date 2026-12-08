@@ -1,15 +1,15 @@
-# Trip Manager — User Guide
+# Noiesmo Adventure Manager — User Guide
 
-Trip Manager is a WordPress plugin for planning, managing and sharing adventures. It supports road trips, motorcycle journeys, cruises and other types of travel.
+Noiesmo Adventure Manager is a WordPress plugin for planning, managing and sharing adventures. It supports road trips, motorcycle journeys, cruises and other types of travel.
 
 This guide covers the main features available to adventure owners and website administrators.
 
 ## 1. Getting Started
 
-### Installing Trip Manager
+### Installing Noiesmo Adventure Manager
 
-1. Install and activate the Trip Manager plugin through the WordPress administration area.
-2. After activation, the Trip Manager menus will appear in the WordPress dashboard.
+1. Install and activate the Noiesmo Adventure Manager plugin through the WordPress administration area.
+2. After activation, the Noiesmo Adventure Manager menus will appear in the WordPress dashboard.
 3. Open **Adventures** to create your first adventure.
 
 ### Creating an Adventure
@@ -30,7 +30,7 @@ Save the Adventure before adding its itinerary and related information.
 
 ## 2. Managing an Adventure
 
-Trip Manager provides separate areas for the main information associated with an Adventure.
+Noiesmo Adventure Manager provides separate areas for the main information associated with an Adventure.
 
 ### Itinerary Stops
 
@@ -76,13 +76,13 @@ Media can be associated with relevant itinerary stops so visitors can browse pho
 
 ### Maps and GPS
 
-Trip Manager uses GPS coordinates to display itinerary stops, Places of Interest and venues on interactive maps.
+Noiesmo Adventure Manager uses GPS coordinates to display itinerary stops, Places of Interest and venues on interactive maps.
 
 Check that latitude and longitude values are valid when entering location information. Latitude ranges from -90 to 90, and longitude ranges from -180 to 180.
 
 #### GPX Tracks & Activities
 
-Trip Manager can display GPX tracks alongside the existing route map. GPX support is available for Road Adventures, Cruises and Standard Itineraries.
+Noiesmo Adventure Manager can display GPX tracks alongside the existing route map. GPX support is available for Road Adventures, Cruises and Standard Itineraries.
 
 GPX tracks are optional and are enabled separately for each Adventure. Existing Adventures have GPX display disabled by default, so their existing maps are not changed unless you enable the feature.
 
@@ -172,7 +172,7 @@ CSV files must be placed in the plugin's `data` directory on the server. The imp
 
 ## 4. CSV Importing
 
-Trip Manager provides CSV importing for itinerary stops and Previous Adventure photos.
+Noiesmo Adventure Manager provides CSV importing for itinerary stops and Previous Adventure photos.
 
 ### Itinerary CSV Import and Export
 
@@ -248,7 +248,7 @@ If an import reports errors, check the CSV headings, row structure, filenames, d
 
 ## 5. Shortcodes
 
-Trip Manager uses WordPress shortcodes to display Adventure information on website pages.
+Noiesmo Adventure Manager uses WordPress shortcodes to display Adventure information on website pages.
 
 Examples include:
 
@@ -269,7 +269,7 @@ For all shortcode parameters and examples, see the separate **Shortcode Referenc
 
 ## 6. Facebook Integration
 
-Trip Manager includes optional Facebook integration for publishing Adventure updates to Facebook Pages.
+Noiesmo Adventure Manager includes optional Facebook integration for publishing Adventure updates to Facebook Pages.
 
 The integration requires Facebook Page configuration and an appropriately configured access token.
 
@@ -281,7 +281,7 @@ A connection test checks the configured Facebook Page connection. It does not pu
 
 The publishing screen distinguishes between creating an unpublished test post and publishing a post publicly. Check the selected publishing option before proceeding.
 
-Facebook integration is optional. Trip Manager's core itinerary, map, gallery and Adventure features do not require it.
+Facebook integration is optional. Noiesmo Adventure Manager's core itinerary, map, gallery and Adventure features do not require it.
 
 ## 7. Troubleshooting
 
@@ -289,7 +289,7 @@ Facebook integration is optional. Trip Manager's core itinerary, map, gallery an
 
 - Check that the relevant locations have valid latitude and longitude values.
 - Confirm that the correct Adventure is selected.
-- Check that the page contains the appropriate Trip Manager shortcode.
+- Check that the page contains the appropriate Noiesmo Adventure Manager shortcode.
 - Check the browser console for JavaScript errors.
 - Ensure the website can load its map tile provider.
 

@@ -1,6 +1,6 @@
-# Trip Manager — GPX Tracks & Activities Guide
+# Noiesmo Adventure Manager — GPX Tracks & Activities Guide
 
-This guide explains how to enable, upload, assign and display GPX tracks using Trip Manager.
+This guide explains how to enable, upload, assign and display GPX tracks using Noiesmo Adventure Manager.
 
 GPX Tracks & Activities is an optional feature for Road Adventures, Cruises and Standard Itineraries. It adds GPS track information to the existing maps and itinerary displays without changing the underlying itinerary structure.
 
@@ -8,7 +8,7 @@ GPX Tracks & Activities is an optional feature for Road Adventures, Cruises and 
 
 GPX files contain GPS track or route information recorded by navigation devices, GPS applications and other mapping tools.
 
-Trip Manager can use these files to display activities and routes alongside an Adventure's existing itinerary.
+Noiesmo Adventure Manager can use these files to display activities and routes alongside an Adventure's existing itinerary.
 
 The feature supports:
 
@@ -40,7 +40,7 @@ Enable the setting separately for each Adventure that requires GPX tracks.
 
 ## 3. GPX File Requirements
 
-Trip Manager validates GPX files before WordPress processes an upload.
+Noiesmo Adventure Manager validates GPX files before WordPress processes an upload.
 
 The requirements are:
 
@@ -109,7 +109,7 @@ Save or update the relevant record after changing its GPX selections.
 
 ## 5. How GPX Tracks Are Displayed
 
-When GPX support is enabled and tracks have been assigned, Trip Manager integrates them into the existing map and itinerary displays.
+When GPX support is enabled and tracks have been assigned, Noiesmo Adventure Manager integrates them into the existing map and itinerary displays.
 
 ### Route map
 
@@ -155,7 +155,7 @@ Assigning a GPX file does not create an additional itinerary stop, day or excurs
 
 GPX Tracks & Activities does not introduce a separate shortcode.
 
-It integrates with the existing Trip Manager shortcodes.
+It integrates with the existing Noiesmo Adventure Manager shortcodes.
 
 | Shortcode | GPX integration |
 |---|---|
@@ -211,7 +211,7 @@ Distance and elevation information depends on the data available in the GPX file
 
 ## 8. Mapping Libraries and External Services
 
-Trip Manager bundles its GPX display library locally with the plugin.
+Noiesmo Adventure Manager bundles its GPX display library locally with the plugin.
 
 The GPX display uses Leaflet and Leaflet-GPX. These libraries do not need to be loaded from a third-party JavaScript CDN.
 

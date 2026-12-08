@@ -1,10 +1,10 @@
-# Trip Manager
+# Noiesmo Adventure Manager
 
 **A flexible WordPress trip management plugin for adventures of all kinds.**
 
-Trip Manager helps you plan, manage and share adventures through your WordPress website.
+Noiesmo Adventure Manager helps you plan, manage and share adventures through your WordPress website.
 
-Designed for road trips, motorcycle journeys, cruises and other adventures, Trip Manager allows you to manage itineraries, maps, places, venues, photos, updates and previous adventures.
+Designed for road trips, motorcycle journeys, cruises and other adventures, Noiesmo Adventure Manager allows you to manage itineraries, maps, places, venues, photos, updates and previous adventures.
 
 The plugin supports multiple Adventures within one WordPress installation.
 
@@ -52,12 +52,12 @@ Mapping libraries are bundled locally with the plugin.
 
 ## Installation
 
-1. Download the Trip Manager plugin ZIP package.
+1. Download the Noiesmo Adventure Manager plugin ZIP package.
 2. In WordPress administration, open **Plugins → Add New Plugin**.
 3. Select **Upload Plugin**.
 4. Choose the ZIP package and select **Install Now**.
-5. Activate **Trip Manager**.
-6. Open the Trip Manager administration menu to configure your Adventures.
+5. Activate **Noiesmo Adventure Manager**.
+6. Open the Noiesmo Adventure Manager administration menu to configure your Adventures.
 
 The main plugin file is:
 
@@ -73,7 +73,7 @@ For detailed installation and configuration instructions, see the [Administrator
 4. Optionally enter a starting location and its GPS coordinates.
 5. Add itinerary stops, Places, venues, photos and updates.
 6. Create WordPress pages for the information you want to display.
-7. Add the relevant Trip Manager shortcodes to those pages.
+7. Add the relevant Noiesmo Adventure Manager shortcodes to those pages.
 
 Each Adventure can generally be selected using its numeric WordPress post ID or slug.
 
@@ -87,7 +87,7 @@ See the [Shortcode Reference](docs/SHORTCODE-REFERENCE.md) for all available sho
 
 ## CSV Importing and Exporting
 
-Trip Manager includes separate itinerary CSV import and export workflows, as well as a Previous Adventure photo importer.
+Noiesmo Adventure Manager includes separate itinerary CSV import and export workflows, as well as a Previous Adventure photo importer.
 
 ### Itinerary CSV Import and Export
 
@@ -134,7 +134,7 @@ See the User Guide and Administrator & Installation Guide for the required CSV f
 
 ## GPX Tracks & Activities
 
-Trip Manager supports optional GPX track uploads for Road Adventures, Cruises and Standard Itineraries. GPX display is controlled independently for each Adventure and is disabled by default for existing Adventures.
+Noiesmo Adventure Manager supports optional GPX track uploads for Road Adventures, Cruises and Standard Itineraries. GPX display is controlled independently for each Adventure and is disabled by default for existing Adventures.
 
 GPX files can be assigned to an Adventure, an individual itinerary stop, or a cruise excursion. When enabled, tracks are displayed on the route map using distinct colours, with start and finish markers. A GPX Tracks & Activities list provides the track name and available distance and elevation information. Where a track is associated with an itinerary day or cruise excursion, visitors can open it using the activity link. The View on Map action returns to the map, highlights the selected track and zooms to its extent.
 
@@ -172,7 +172,7 @@ See the Administrator & Installation Guide and Shortcode Reference for further d
 
 ### Bundled Mapping Libraries
 
-Trip Manager bundles the following mapping libraries locally. They are not loaded from a third-party CDN:
+Noiesmo Adventure Manager bundles the following mapping libraries locally. They are not loaded from a third-party CDN:
 
 - Leaflet 1.9.4 — https://leafletjs.com/
 - Leaflet.markercluster 1.5.3 — https://github.com/Leaflet/Leaflet.markercluster
@@ -188,7 +188,7 @@ Leaflet is distributed under the BSD 2-Clause licence. Leaflet.markercluster is 
 
 ### OpenStreetMap Map Tiles
 
-Trip Manager maps may request map tiles from OpenStreetMap tile services. These requests are made by visitors' browsers when maps are displayed.
+Noiesmo Adventure Manager maps may request map tiles from OpenStreetMap tile services. These requests are made by visitors' browsers when maps are displayed.
 
 The tile service receives normal technical information associated with web requests, such as the visitor's IP address.
 
@@ -202,9 +202,9 @@ https://operations.osmfoundation.org/policies/tiles/
 
 An administrator can optionally request geocoding for itinerary stops.
 
-When this feature is used, Trip Manager sends relevant destination, accommodation and accommodation address search information to the OpenStreetMap Nominatim service.
+When this feature is used, Noiesmo Adventure Manager sends relevant destination, accommodation and accommodation address search information to the OpenStreetMap Nominatim service.
 
-Nominatim returns location information, including coordinates, which Trip Manager stores in the local WordPress database for the relevant stop.
+Nominatim returns location information, including coordinates, which Noiesmo Adventure Manager stores in the local WordPress database for the relevant stop.
 
 Geocoding is initiated by an administrator; it is not performed automatically for ordinary site visitors.
 
@@ -214,7 +214,7 @@ https://operations.osmfoundation.org/policies/nominatim/
 
 ### Facebook
 
-When an administrator tests a Facebook connection or publishes an update, Trip Manager communicates with the Facebook Graph API.
+When an administrator tests a Facebook connection or publishes an update, Noiesmo Adventure Manager communicates with the Facebook Graph API.
 
 Depending on the action, information sent to Meta includes the Facebook Page ID, update message and configured access token required to authenticate the request.
 
@@ -225,7 +225,7 @@ Further information:
 
 ## Compatibility
 
-Trip Manager retains its original internal PHP function prefixes, shortcode names, custom post type identifiers and existing data structures.
+Noiesmo Adventure Manager retains its original internal PHP function prefixes, shortcode names, custom post type identifiers and existing data structures.
 
 These identifiers are intentionally retained to support existing installations and data.
 
@@ -233,7 +233,7 @@ The plugin is designed to support multiple Adventures within one WordPress insta
 
 ## Licence
 
-Trip Manager is licensed under the GNU General Public License version 2 or, at your option, any later version.
+Noiesmo Adventure Manager is licensed under the GNU General Public License version 2 or, at your option, any later version.
 
 See the `LICENSE` file for the full licence text.
 
