@@ -277,7 +277,7 @@ jQuery(function($) {
 
             $('#lap_photo_video_preview').empty().append(video);
 
-            $('#lap_photo_remove_video').show();
+            $('#lap_photo_remove_video').removeClass('lap-admin-hidden');
         });
 
         videoFrame.open();
@@ -288,7 +288,7 @@ jQuery(function($) {
 
         $('#lap_photo_video_id').val('');
         $('#lap_photo_video_preview').empty();
-        $(this).hide();
+        $(this).addClass('lap-admin-hidden');
     });
 });
 JS;
@@ -378,8 +378,9 @@ function aussie_lap_photo_details_html($post) {
         Select or Upload Video
     </button>
 
-    <button type="button" class="button" id="lap_photo_remove_video"
-        <?php echo $video_id ? '' : 'class="lap-admin-hidden"'; ?>>
+    <button type="button"
+        class="button <?php echo $video_id ? '' : 'lap-admin-hidden'; ?>"
+        id="lap_photo_remove_video">
         Remove Video
     </button>
 
@@ -753,9 +754,332 @@ function aussie_lap_bulk_photos_admin_scripts($hook) {
         jQuery(function($) {
 
             var photoFrame;
+            var reviewedPhotos = {};
+            var photoIds = [];
+
+            var adventureSelect = $('#lap_bulk_photo_adventure');
+            var stopSelect = $('#lap_bulk_photo_stop');
+            var reviewPanel = $('#lap_bulk_photo_review');
+            var createButton = $('#lap_bulk_create_photos');
+
+            var analysisNonce = $('#lap_bulk_analysis_nonce').val();
+
+            function updateReviewData() {
+                var data = [];
+
+                photoIds.forEach(function(id) {
+                    var photo = reviewedPhotos[id];
+
+                    if (photo) {
+                        data.push(photo);
+                    }
+                });
+
+                $('#lap_bulk_photo_review_data').val(JSON.stringify(data));
+                $('#lap_bulk_photo_ids').val(JSON.stringify(photoIds));
+
+                createButton.prop(
+                    'disabled',
+                    data.length === 0 || data.length !== photoIds.length
+                );
+            }
+
+            function getStopOptions(selectedStop) {
+                var adventureId = adventureSelect.val();
+                var html = '<option value=\"\">Select an itinerary stop</option>';
+
+                stopSelect.find('option').each(function() {
+                    var option = $(this);
+
+                    if (
+                        option.val() &&
+                        option.attr('data-adventure-id') === adventureId
+                    ) {
+                        var selected = String(option.val()) === String(selectedStop)
+                            ? ' selected'
+                            : '';
+
+                        html += '<option value=\"' +
+                            $('<div>').text(option.val()).html() +
+                            '\"' + selected + '>' +
+                            $('<div>').text(option.text()).html() +
+                            '</option>';
+                    }
+                });
+
+                return html;
+            }
+
+            function renderPhoto(photo) {
+
+                var card = $('<div>').css({
+                    display: 'flex',
+                    gap: '15px',
+                    alignItems: 'flex-start',
+                    padding: '15px',
+                    marginBottom: '12px',
+                    background: '#fff',
+                    border: '1px solid #ccd0d4',
+                    maxWidth: '1000px'
+                });
+
+                var image = $('<img>').attr('src', photo.thumbnail).css({
+                    width: '130px',
+                    height: '130px',
+                    objectFit: 'cover'
+                });
+
+                var fields = $('<div>').css({
+                    flex: '1',
+                    minWidth: '250px'
+                });
+
+                function addField(label, value, key, type) {
+
+                    var wrapper = $('<p>');
+                    var input = $('<input>').attr({
+                        type: type || 'text',
+                        value: value || ''
+                    }).css({
+                        width: '100%',
+                        maxWidth: '550px'
+                    });
+
+                    if (type === 'datetime-local') {
+                        input.attr('step', '1');
+                        input.val(value ? value.replace(' ', 'T') : '');
+                    }
+
+                    input.on('change input', function() {
+                        var newValue = $(this).val();
+
+                        if (key === 'captured_at' && newValue) {
+                            newValue = newValue.replace('T', ' ');
+                            if (newValue.length === 16) {
+                                newValue += ':00';
+                            }
+                        }
+
+                        reviewedPhotos[photo.attachment_id][key] = newValue;
+                        updateReviewData();
+                    });
+
+                    wrapper.append($('<label>').text(label));
+                    wrapper.append('<br>');
+                    wrapper.append(input);
+                    fields.append(wrapper);
+                }
+
+                fields.append(
+                    $('<strong>').text(photo.filename)
+                );
+
+                addField('Trip Photo title', photo.suggested_title, 'title');
+                addField('Capture date and time', photo.captured_at, 'captured_at', 'datetime-local');
+                addField('Primary location', photo.location, 'location');
+
+                var stopWrapper = $('<p>');
+                var stopLabel = $('<label>').text('Itinerary stop');
+                var stopDropdown = $('<select>').css({
+                    width: '100%',
+                    maxWidth: '550px'
+                });
+
+                stopDropdown.html(getStopOptions(photo.stop_id));
+
+                stopDropdown.on('change', function() {
+                    reviewedPhotos[photo.attachment_id].stop_id = $(this).val();
+                    updateReviewData();
+                });
+
+                stopWrapper.append(stopLabel, '<br>', stopDropdown);
+                fields.append(stopWrapper);
+
+                if (photo.latitude !== null && photo.longitude !== null) {
+                    fields.append(
+                        $('<p>').text(
+                            'GPS: ' + photo.latitude + ', ' + photo.longitude
+                        )
+                    );
+                } else {
+                    fields.append(
+                        $('<p>').css('color', '#996800').text(
+                            'No GPS coordinates found. Location can be entered manually.'
+                        )
+                    );
+                }
+
+                if (photo.geocode_error) {
+                    fields.append(
+                        $('<p>').css('color', '#996800').text(
+                            'Location lookup: ' + photo.geocode_error
+                        )
+                    );
+                }
+
+                card.append(image, fields);
+                reviewPanel.append(card);
+            }
+            function renderGroupedPhotos() {
+
+                reviewPanel.empty();
+
+                var groups = {};
+
+                photoIds.forEach(function(id) {
+
+                    var photo = reviewedPhotos[id];
+
+                    if (!photo) {
+                        return;
+                    }
+
+                    var date = photo.captured_at
+                        ? photo.captured_at.substring(0, 10)
+                        : 'Date unavailable';
+
+                    var location = photo.location
+                        ? photo.location
+                        : 'Location unavailable';
+
+                    if (!groups[date]) {
+                        groups[date] = {};
+                    }
+
+                    if (!groups[date][location]) {
+                        groups[date][location] = [];
+                    }
+
+                    groups[date][location].push(photo);
+                });
+
+                Object.keys(groups).sort().forEach(function(date) {
+
+                    var dateHeading = $('<h2>').text(date).css({
+                        marginTop: '25px',
+                        padding: '10px',
+                        background: '#e5e5e5',
+                        maxWidth: '1000px'
+                    });
+
+                    reviewPanel.append(dateHeading);
+
+                    Object.keys(groups[date]).sort().forEach(function(location) {
+
+                        var locationHeading = $('<h3>').text(location).css({
+                            marginTop: '15px',
+                            maxWidth: '1000px'
+                        });
+
+                        reviewPanel.append(locationHeading);
+
+                        groups[date][location].forEach(function(photo) {
+                            renderPhoto(photo);
+                        });
+                    });
+                });
+            }
+
+    function analyseNextPhoto(index, selectedPhotos) {
+
+        if (index >= selectedPhotos.length) {
+
+            renderGroupedPhotos();
+
+            $('#lap_bulk_photo_count').text(
+                selectedPhotos.length + ' photographs analysed. Review the details below.'
+            );
+
+            updateReviewData();
+            return;
+        }
+
+                var attachment = selectedPhotos[index];
+                var original = attachment.toJSON();
+
+                $('#lap_bulk_photo_count').text(
+                    'Analysing photograph ' + (index + 1) +
+                    ' of ' + selectedPhotos.length + '...'
+                );
+
+                $.ajax({
+                    url: ajaxurl,
+                    type: 'POST',
+                    dataType: 'json',
+                    data: {
+                        action: 'lap_analyse_bulk_photo',
+                        nonce: analysisNonce,
+                        attachment_id: attachment.id
+                    }
+                }).done(function(response) {
+
+                    var result = response && response.success
+                        ? response.data
+                        : null;
+
+                    if (!result) {
+                        result = {
+                            attachment_id: attachment.id,
+                            filename: original.filename || original.title,
+                            captured_at: '',
+                            latitude: null,
+                            longitude: null,
+                            location: '',
+                            location_details: {},
+                            display_name: '',
+                            suggested_title: original.title || 'Trip Photo ' + attachment.id,
+                            geocode_error: response && response.data
+                                ? response.data.message
+                                : 'Photograph analysis failed.'
+                        };
+                    }
+
+                    result.thumbnail = original.sizes && original.sizes.thumbnail
+                        ? original.sizes.thumbnail.url
+                        : original.url;
+
+                    result.title = result.suggested_title;
+                    result.stop_id = stopSelect.val() || '';
+
+                    reviewedPhotos[attachment.id] = result;
+
+                }).fail(function(xhr) {
+
+                    reviewedPhotos[attachment.id] = {
+                        attachment_id: attachment.id,
+                        filename: original.filename || original.title,
+                        captured_at: '',
+                        latitude: null,
+                        longitude: null,
+                        location: '',
+                        location_details: {},
+                        display_name: '',
+                        suggested_title: original.title || 'Trip Photo ' + attachment.id,
+                        title: original.title || 'Trip Photo ' + attachment.id,
+                        stop_id: stopSelect.val() || '',
+                        thumbnail: original.sizes && original.sizes.thumbnail
+                            ? original.sizes.thumbnail.url
+                            : original.url,
+                        geocode_error: 'Analysis failed. Details can be entered manually.'
+                    };
+
+                }).always(function() {
+
+                    // Sequential processing protects the Nominatim rate limit.
+                    window.setTimeout(function() {
+                        analyseNextPhoto(index + 1, selectedPhotos);
+                    }, 1100);
+
+                });
+            }
 
             $('#lap_bulk_select_photos').on('click', function(e) {
                 e.preventDefault();
+
+                if (!adventureSelect.val() || !stopSelect.val()) {
+                    alert('Please select an Adventure and default itinerary stop first.');
+                    return;
+                }
 
                 if (photoFrame) {
                     photoFrame.open();
@@ -776,88 +1100,97 @@ function aussie_lap_bulk_photos_admin_scripts($hook) {
                 photoFrame.on('select', function() {
 
                     var selection = photoFrame.state().get('selection');
+                    var selectedPhotos = [];
+
+                    selection.each(function(attachment) {
+                        selectedPhotos.push(attachment);
+                    });
+
+                    photoIds = selectedPhotos.map(function(attachment) {
+                        return attachment.id;
+                    });
+
+                    reviewedPhotos = {};
+                    reviewPanel.empty();
+
+                    createButton.prop('disabled', true);
 
                     $('#lap_bulk_photo_preview').empty();
 
-		var photoIds = [];
+                    if (!selectedPhotos.length) {
+                        $('#lap_bulk_photo_count').text('No photographs selected.');
+                        updateReviewData();
+                        return;
+                    }
 
-		selection.each(function(attachment) {
-		    photoIds.push(attachment.id);
-		});
-
-		$('#lap_bulk_photo_ids').val(JSON.stringify(photoIds));
-		$('#lap_bulk_create_photos').prop('disabled', photoIds.length === 0);
-                    var count = selection.length;
-
-                    $('#lap_bulk_photo_count').text(
-                        count + (count === 1
-                            ? ' photograph selected.'
-                            : ' photographs selected.')
-                    );
-
-                    selection.each(function(attachment) {
-
-                        var photo = attachment.toJSON();
-
-                        var item = $('<div>').css({
-                            width: '130px',
-                            textAlign: 'center'
-                        });
-
-                        item.append(
-                            $('<img>').attr('src',
-                                photo.sizes && photo.sizes.thumbnail
-                                    ? photo.sizes.thumbnail.url
-                                    : photo.url
-                            ).css({
-                                width: '120px',
-                                height: '120px',
-                                objectFit: 'cover'
-                            })
-                        );
-
-                        item.append(
-                            $('<p>').text(photo.title)
-                        );
-
-                        $('#lap_bulk_photo_preview').append(item);
-                    });
+                    analyseNextPhoto(0, selectedPhotos);
                 });
 
                 photoFrame.open();
             });
 
+            if (adventureSelect.length && stopSelect.length) {
 
-            var adventureSelect = document.getElementById('lap_bulk_photo_adventure');
-            var stopSelect = document.getElementById('lap_bulk_photo_stop');
+                stopSelect.prop('disabled', true);
 
-            if (adventureSelect && stopSelect) {
-                stopSelect.disabled = true;
+                adventureSelect.on('change', function() {
 
-                adventureSelect.addEventListener('change', function() {
-                    var adventureId = this.value;
-                    stopSelect.value = '';
+                    var adventureId = $(this).val();
+                    stopSelect.val('');
 
-                    Array.from(stopSelect.options).forEach(function(option) {
-                        if (!option.value) {
-                            option.hidden = false;
-                            return;
+                    stopSelect.find('option').each(function() {
+                        var option = $(this);
+
+                        if (!option.val()) {
+                            option.prop('hidden', false);
+                        } else {
+                            option.prop(
+                                'hidden',
+                                !adventureId ||
+                                option.attr('data-adventure-id') !== adventureId
+                            );
                         }
-
-                        option.hidden = (
-                            !adventureId ||
-                            option.dataset.adventureId !== adventureId
-                        );
                     });
 
-                    stopSelect.disabled = !adventureId;
+                    stopSelect.prop('disabled', !adventureId);
+
+                    // Existing reviewed assignments must be reselected
+                    // if the Adventure changes.
+                    photoIds = [];
+                    reviewedPhotos = {};
+                    reviewPanel.empty();
+                    $('#lap_bulk_photo_ids').val('');
+                    $('#lap_bulk_photo_review_data').val('');
+                    $('#lap_bulk_photo_count').text('No photographs selected.');
+                    createButton.prop('disabled', true);
                 });
             }
+
+            $('#lap_bulk_create_photos').closest('form').on('submit', function(e) {
+
+                updateReviewData();
+
+                if (!photoIds.length || photoIds.length !== Object.keys(reviewedPhotos).length) {
+                    e.preventDefault();
+                    alert('Please wait until all photographs have been analysed.');
+                    return false;
+                }
+
+                var incomplete = photoIds.some(function(id) {
+                    var photo = reviewedPhotos[id];
+                    return !photo || !photo.stop_id || !photo.title;
+                });
+
+                if (incomplete) {
+                    e.preventDefault();
+                    alert('Please provide a title and itinerary stop for every photograph.');
+                    return false;
+                }
+            });
 
         });
     ");
 }
-
 add_action('admin_enqueue_scripts', 'aussie_lap_bulk_photos_admin_scripts');
 
 /**
@@ -882,81 +1215,309 @@ function aussie_lap_process_bulk_photos() {
         wp_die('Security verification failed. Please try again.');
     }
 
-    $stop_id = isset($_POST['lap_bulk_photo_stop'])
+    // Validate the selected Adventure.
+    $adventure_id = isset($_POST['lap_bulk_photo_adventure'])
+        ? absint($_POST['lap_bulk_photo_adventure'])
+        : 0;
+
+    $adventure = get_post($adventure_id);
+
+    if (
+        !$adventure ||
+        $adventure->post_type !== 'lap_adventure' ||
+        !in_array($adventure->post_status, array('publish', 'draft', 'private'), true)
+    ) {
+        wp_die('Please select a valid Adventure.');
+    }
+
+    // Validate the default stop retained by the existing form.
+    $default_stop_id = isset($_POST['lap_bulk_photo_stop'])
         ? absint($_POST['lap_bulk_photo_stop'])
         : 0;
 
-    $adventure_id = absint(
-        get_post_meta($stop_id, '_lap_adventure_id', true)
-    );
-
     if (
-        !$stop_id ||
-        get_post_type($stop_id) !== 'lap_stop' ||
-        get_post_status($stop_id) !== 'publish' ||
-        !$adventure_id ||
-        get_post_type($adventure_id) !== 'lap_adventure'
+        !$default_stop_id ||
+        get_post_type($default_stop_id) !== 'lap_stop' ||
+        get_post_status($default_stop_id) !== 'publish' ||
+        absint(get_post_meta($default_stop_id, '_lap_adventure_id', true)) !== $adventure_id
     ) {
-        wp_die('Please select a valid published itinerary stop belonging to an Adventure.');
+        wp_die('Please select a valid default itinerary stop belonging to the selected Adventure.');
     }
-     $photo_ids_json = isset($_POST['lap_bulk_photo_ids'])
-        ? sanitize_text_field(wp_unslash($_POST['lap_bulk_photo_ids']))
+
+    // Read the selected attachment IDs.
+    $photo_ids_json = isset($_POST['lap_bulk_photo_ids'])
+        ? wp_unslash($_POST['lap_bulk_photo_ids'])
         : '';
 
     $photo_ids = json_decode($photo_ids_json, true);
 
-    if (!is_array($photo_ids) || empty($photo_ids)) {
+    if (
+        !is_array($photo_ids) ||
+        empty($photo_ids) ||
+        json_last_error() !== JSON_ERROR_NONE
+    ) {
         wp_die('Please select at least one photograph.');
     }
 
-    $created = 0;
+    $photo_ids = array_map('absint', $photo_ids);
 
-    foreach (array_unique(array_map('absint', $photo_ids)) as $photo_id) {
+    if (
+        in_array(0, $photo_ids, true) ||
+        count($photo_ids) !== count(array_unique($photo_ids))
+    ) {
+        wp_die('The selected photograph list is invalid or contains duplicates.');
+    }
+
+    // Read the reviewed information for every photograph.
+    $review_json = isset($_POST['lap_bulk_photo_review_data'])
+        ? wp_unslash($_POST['lap_bulk_photo_review_data'])
+        : '';
+
+    $reviewed_photos = json_decode($review_json, true);
+
+    if (
+        !is_array($reviewed_photos) ||
+        json_last_error() !== JSON_ERROR_NONE ||
+        count($reviewed_photos) !== count($photo_ids)
+    ) {
+        wp_die('The photograph review data is incomplete. Please return to the review screen.');
+    }
+
+    // Recursively sanitise the structured OpenStreetMap address.
+    $sanitize_location_details = function ($value) use (&$sanitize_location_details) {
+
+        if (is_array($value)) {
+            $clean = array();
+
+            foreach ($value as $key => $item) {
+                if (!is_string($key) && !is_int($key)) {
+                    continue;
+                }
+
+                $clean_key = is_string($key) ? sanitize_text_field($key) : $key;
+                $clean[$clean_key] = $sanitize_location_details($item);
+            }
+
+            return $clean;
+        }
+
+        if (is_scalar($value)) {
+            return sanitize_text_field((string) $value);
+        }
+
+        return '';
+    };
+
+    // Index reviewed records by attachment ID.
+    $review_by_id = array();
+
+    foreach ($reviewed_photos as $review) {
+
+        if (!is_array($review) || empty($review['attachment_id'])) {
+            wp_die('A photograph is missing its attachment information.');
+        }
+
+        $review_id = absint($review['attachment_id']);
+
+        if (!$review_id || isset($review_by_id[$review_id])) {
+            wp_die('The photograph review contains an invalid or duplicate attachment.');
+        }
+
+        $review_by_id[$review_id] = $review;
+    }
+
+    // Ensure the review contains exactly the selected attachments.
+    $review_ids = array_keys($review_by_id);
+    sort($review_ids);
+
+    $expected_ids = $photo_ids;
+    sort($expected_ids);
+
+    if ($review_ids !== $expected_ids) {
+        wp_die('The reviewed photographs do not match the selected attachments. Please review them again.');
+    }
+
+    // Validate the complete batch before creating any posts.
+    $prepared_photos = array();
+
+    foreach ($photo_ids as $photo_id) {
 
         if (
-            !$photo_id ||
             get_post_type($photo_id) !== 'attachment' ||
-            strpos(get_post_mime_type($photo_id), 'image/') !== 0
+            strpos((string) get_post_mime_type($photo_id), 'image/') !== 0
         ) {
-            continue;
+            wp_die('One of the selected attachments is not a valid image.');
         }
 
-        $attachment = get_post($photo_id);
+        $review = $review_by_id[$photo_id];
 
-        $title = $attachment->post_title;
+        $title = isset($review['title'])
+            ? sanitize_text_field($review['title'])
+            : '';
 
-        if (trim($title) === '') {
-            $title = 'Trip Photo ' . $photo_id;
+        if ($title === '') {
+            wp_die('Every photograph must have a title.');
         }
+
+        $stop_id = isset($review['stop_id'])
+            ? absint($review['stop_id'])
+            : 0;
+
+        if (
+            !$stop_id ||
+            get_post_type($stop_id) !== 'lap_stop' ||
+            get_post_status($stop_id) !== 'publish' ||
+            absint(get_post_meta($stop_id, '_lap_adventure_id', true)) !== $adventure_id
+        ) {
+            wp_die('Every photograph must be assigned to a published itinerary stop belonging to the selected Adventure.');
+        }
+
+        // Validate the optional original capture date/time.
+        $captured_at = '';
+
+        if (!empty($review['captured_at'])) {
+
+            $raw_date = sanitize_text_field($review['captured_at']);
+
+            $date = DateTime::createFromFormat('!Y-m-d H:i:s', $raw_date);
+            $date_errors = DateTime::getLastErrors();
+
+            if (
+                !$date ||
+                ($date_errors !== false && (
+                    $date_errors['warning_count'] > 0 ||
+                    $date_errors['error_count'] > 0
+                )) ||
+                $date->format('Y-m-d H:i:s') !== $raw_date
+            ) {
+                wp_die('A photograph contains an invalid capture date/time.');
+            }
+
+            $captured_at = $date->format('Y-m-d H:i:s');
+        }
+
+        // Validate GPS coordinates as a pair.
+        $latitude = isset($review['latitude']) && is_numeric($review['latitude'])
+            ? (float) $review['latitude']
+            : null;
+
+        $longitude = isset($review['longitude']) && is_numeric($review['longitude'])
+            ? (float) $review['longitude']
+            : null;
+
+        if (
+            ($latitude === null) !== ($longitude === null) ||
+            ($latitude !== null && (
+                $latitude < -90 ||
+                $latitude > 90 ||
+                $longitude < -180 ||
+                $longitude > 180
+            ))
+        ) {
+            wp_die('A photograph contains invalid GPS coordinates.');
+        }
+
+        $location = isset($review['location'])
+            ? sanitize_text_field($review['location'])
+            : '';
+
+        $location_details = isset($review['location_details']) &&
+            is_array($review['location_details'])
+                ? $sanitize_location_details($review['location_details'])
+                : array();
+
+        $prepared_photos[] = array(
+            'attachment_id'    => $photo_id,
+            'title'             => $title,
+            'stop_id'           => $stop_id,
+            'captured_at'       => $captured_at,
+            'latitude'          => $latitude,
+            'longitude'         => $longitude,
+            'location'          => $location,
+            'location_details'  => $location_details,
+        );
+    }
+
+    // All submitted photographs have passed validation.
+    $created = 0;
+    $failed = 0;
+
+    foreach ($prepared_photos as $photo) {
 
         $new_photo_id = wp_insert_post(array(
             'post_type'   => 'lap_photo',
             'post_status' => 'draft',
-            'post_title'  => $title,
+            'post_title'  => $photo['title'],
         ), true);
 
-        if (is_wp_error($new_photo_id)) {
+        if (is_wp_error($new_photo_id) || !$new_photo_id) {
+            $failed++;
             continue;
         }
 
-	update_post_meta(
-	    $new_photo_id,
-	    '_lap_photo_stop_id',
-	    $stop_id
-	);
+        update_post_meta(
+            $new_photo_id,
+            '_lap_photo_stop_id',
+            $photo['stop_id']
+        );
 
-	update_post_meta(
-	    $new_photo_id,
-	    '_lap_adventure_id',
-	    $adventure_id
-	);
+        update_post_meta(
+            $new_photo_id,
+            '_lap_adventure_id',
+            $adventure_id
+        );
+
         update_post_meta(
             $new_photo_id,
             '_lap_photo_order',
             0
         );
 
-        set_post_thumbnail($new_photo_id, $photo_id);
+        // Store the original capture date/time when available.
+        if ($photo['captured_at'] !== '') {
+            update_post_meta(
+                $new_photo_id,
+                '_lap_photo_captured_at',
+                $photo['captured_at']
+            );
+        }
+
+        // Store GPS only when valid coordinates were supplied.
+        if ($photo['latitude'] !== null) {
+            update_post_meta(
+                $new_photo_id,
+                '_lap_photo_latitude',
+                $photo['latitude']
+            );
+
+            update_post_meta(
+                $new_photo_id,
+                '_lap_photo_longitude',
+                $photo['longitude']
+            );
+        }
+
+        if ($photo['location'] !== '') {
+            update_post_meta(
+                $new_photo_id,
+                '_lap_photo_location',
+                $photo['location']
+            );
+        }
+
+        if (!empty($photo['location_details'])) {
+            update_post_meta(
+                $new_photo_id,
+                '_lap_photo_location_details',
+                $photo['location_details']
+            );
+        }
+
+        // Preserve the existing featured-image behaviour.
+        set_post_thumbnail(
+            $new_photo_id,
+            $photo['attachment_id']
+        );
 
         $created++;
     }
@@ -966,6 +1527,7 @@ function aussie_lap_process_bulk_photos() {
             array(
                 'page'    => 'aussie-lap-bulk-photos',
                 'created' => $created,
+                'failed'  => $failed,
             ),
             admin_url('admin.php')
         )
@@ -985,19 +1547,30 @@ function aussie_lap_bulk_photos_page() {
         return;
     }
 
-    // Read-only redirect parameter used only to display the number of created entries.
+    // Read-only redirect parameters used to display the import result.
     $raw_created_count = '';
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only GET parameter; it does not perform an action.
+    $raw_failed_count = '';
+
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect parameters; they do not perform an action.
     if (isset($_GET['created']) && is_scalar($_GET['created'])) {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only redirect parameter used only to display a success notice.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only redirect parameter.
         $raw_created_count = wp_unslash($_GET['created']);
     }
+
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect parameter; it does not perform an action.
+    if (isset($_GET['failed']) && is_scalar($_GET['failed'])) {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Read-only redirect parameter.
+        $raw_failed_count = wp_unslash($_GET['failed']);
+    }
+
     $created_count = absint($raw_created_count);
+    $failed_count = absint($raw_failed_count);
 
     ?>
     <div class="wrap">
         <h1>Bulk Add Photos</h1>
-        <?php if ($created_count > 0) : ?>
+
+        <?php if ($created_count > 0 && $failed_count === 0) : ?>
             <div class="notice notice-success is-dismissible">
                 <p>
                     <?php
@@ -1013,6 +1586,37 @@ function aussie_lap_bulk_photos_page() {
                         Go to Trip Photos / Videos to Finish and Publish
                     </a>
                 </p>
+            </div>
+        <?php elseif ($created_count > 0 && $failed_count > 0) : ?>
+            <div class="notice notice-warning is-dismissible">
+                <p>
+                    <?php
+                    printf(
+                        '%1$d draft Trip Photo entries created successfully; %2$d failed.',
+                        esc_html($created_count),
+                        esc_html($failed_count)
+                    );
+                    ?>
+                </p>
+                <p>Please check Trip Photos / Videos before retrying the failed photographs.</p>
+                <p>
+                    <a href="<?php echo esc_url(admin_url('edit.php?post_type=lap_photo')); ?>"
+                       class="button button-primary">
+                        Go to Trip Photos / Videos
+                    </a>
+                </p>
+            </div>
+        <?php elseif ($failed_count > 0) : ?>
+            <div class="notice notice-error is-dismissible">
+                <p>
+                    No draft Trip Photo entries were created. <?php
+                    printf(
+                        '%d photograph(s) failed.',
+                        esc_html($failed_count)
+                    );
+                    ?>
+                </p>
+                <p>Please try again or check the WordPress error log.</p>
             </div>
         <?php endif; ?>
         <p>
@@ -1057,7 +1661,10 @@ function aussie_lap_bulk_photos_page() {
 	?>
 
         <form method="post">
-            <?php wp_nonce_field('aussie_lap_bulk_create_photos', 'aussie_lap_bulk_nonce'); ?>
+            <?php
+            wp_nonce_field('aussie_lap_bulk_create_photos', 'aussie_lap_bulk_nonce');
+            wp_nonce_field('aussie_lap_analyse_bulk_photo', 'lap_bulk_analysis_nonce');
+            ?>
 
         <table class="form-table">
 	<tr>
@@ -1065,7 +1672,7 @@ function aussie_lap_bulk_photos_page() {
 	        <label for="lap_bulk_photo_adventure">Adventure</label>
 	    </th>
 	    <td>
-	        <select id="lap_bulk_photo_adventure" required>
+	        <select name="lap_bulk_photo_adventure" id="lap_bulk_photo_adventure" required>
 	            <option value="">Select an Adventure</option>
 
 	            <?php foreach ($adventures as $adventure) : ?>
@@ -1129,6 +1736,14 @@ function aussie_lap_bulk_photos_page() {
             name="lap_bulk_photo_ids"
             id="lap_bulk_photo_ids"
             value="">
+
+        <input type="hidden"
+            name="lap_bulk_photo_review_data"
+            id="lap_bulk_photo_review_data"
+            value="">
+
+        <div id="lap_bulk_photo_review" style="margin-top:20px;"></div>
+
         <p>
 	<button type="submit" name="lap_bulk_create_photos"
 	    id="lap_bulk_create_photos"
@@ -1211,19 +1826,478 @@ function aussie_lap_photo_admin_instructions() {
         <h3>Bulk Add Photos</h3>
 
         <p>
-            Use Bulk Add Photos to select multiple photographs from the
-            Media Library and create a separate draft entry for each one.
-            You can then edit their titles, descriptions and Trip Notes.
+            Use this page to create multiple Trip Photo entries from
+            photographs already stored in the WordPress Media Library.
         </p>
 
         <p>
-            <strong>Remember:</strong> Every entry must be assigned to an
-            itinerary stop. An entry should contain either a photograph
-            or a video, not both.
+            Select an Adventure and a default itinerary stop, then choose
+            multiple photographs. Each photograph will be analysed before
+            you create its draft entry.
         </p>
 
-    </div>
+        <div class="notice notice-info inline">
+            <p><strong>Photograph analysis and review</strong></p>
 
+            <ul>
+                <li>
+                    Original capture date and time are extracted from
+                    photograph metadata when available.
+                </li>
+                <li>
+                    GPS coordinates are extracted and used to look up
+                    the location through OpenStreetMap.
+                </li>
+                <li>
+                    Photographs are grouped by capture date and primary
+                    location to make reviewing easier.
+                </li>
+                <li>
+                    A suggested Trip Photo title is created using the
+                    location and original filename where possible.
+                </li>
+                <li>
+                    You can edit each photograph's title, capture date,
+                    primary location and individual itinerary stop
+                    before creating drafts.
+                </li>
+            </ul>
+
+            <p>
+                Photographs without capture dates or GPS information can
+                still be imported. Missing information can be entered
+                manually during review.
+            </p>
+
+            <p>
+                <strong>Important:</strong> The original Media Library
+                photographs and filenames are not changed. Each selected
+                photograph becomes its own draft Trip Photo entry, with
+                its original capture date, GPS coordinates and available
+                location details saved separately.
+            </p>
+
+            <p>
+                <strong>Remember:</strong> Every Trip Photo entry must be
+                assigned to an itinerary stop. An entry should contain
+                either a photograph or a video, not both.
+            </p>
+
+            <p>
+                After creating the drafts, return to
+                <strong>Trip Photos / Videos</strong> to review each entry,
+                add descriptions and Trip Notes, and publish it when ready.
+            </p>
+        </div>
+    </div>
     <?php
 }
 add_action('admin_notices', 'aussie_lap_photo_admin_instructions');
+
+/**
+ * Extract original capture date and GPS metadata from a photograph.
+ *
+ * Uses ExifTool without modifying the original Media Library attachment.
+ *
+ * @param int $attachment_id WordPress image attachment ID.
+ * @return array|WP_Error Extracted metadata or an error.
+ */
+function aussie_lap_extract_photo_metadata($attachment_id) {
+
+    $attachment_id = absint($attachment_id);
+
+    if (
+        !$attachment_id ||
+        get_post_type($attachment_id) !== 'attachment' ||
+        strpos((string) get_post_mime_type($attachment_id), 'image/') !== 0
+    ) {
+        return new WP_Error(
+            'invalid_photo',
+            'The selected attachment is not a valid image.'
+        );
+    }
+
+    $file_path = get_attached_file($attachment_id);
+
+    if (!$file_path || !is_readable($file_path)) {
+        return new WP_Error(
+            'photo_unavailable',
+            'The original photograph is not readable.'
+        );
+    }
+
+    $exiftool = '/usr/bin/exiftool';
+
+    if (!is_executable($exiftool) || !function_exists('proc_open')) {
+        return new WP_Error(
+            'exiftool_unavailable',
+            'ExifTool is unavailable on this server.'
+        );
+    }
+
+    $command = array(
+        $exiftool,
+        '-json',
+        '-n',
+        '-DateTimeOriginal',
+        '-CreateDate',
+        '-GPSLatitude',
+        '-GPSLongitude',
+        '-FileName',
+        $file_path,
+    );
+
+    $descriptors = array(
+        0 => array('pipe', 'r'),
+        1 => array('pipe', 'w'),
+        2 => array('pipe', 'w'),
+    );
+
+    $process = proc_open($command, $descriptors, $pipes);
+
+    if (!is_resource($process)) {
+        return new WP_Error(
+            'exiftool_execution_failed',
+            'Unable to start ExifTool.'
+        );
+    }
+
+    fclose($pipes[0]);
+
+    $output = stream_get_contents($pipes[1]);
+    $error_output = stream_get_contents($pipes[2]);
+
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+
+    $exit_code = proc_close($process);
+
+    if ($exit_code !== 0) {
+        return new WP_Error(
+            'exiftool_error',
+            'ExifTool could not read the photograph.'
+        );
+    }
+
+    $metadata = json_decode($output, true);
+
+    if (!is_array($metadata) || empty($metadata[0])) {
+        return new WP_Error(
+            'exif_metadata_error',
+            'Unable to interpret the photograph metadata.'
+        );
+    }
+
+    $metadata = $metadata[0];
+
+    $captured_at = '';
+
+    $date_value = !empty($metadata['DateTimeOriginal'])
+        ? $metadata['DateTimeOriginal']
+        : (!empty($metadata['CreateDate'])
+            ? $metadata['CreateDate']
+            : '');
+
+    if ($date_value) {
+        $date = DateTime::createFromFormat(
+            'Y:m:d H:i:s',
+            $date_value
+        );
+
+        if ($date instanceof DateTime) {
+            $captured_at = $date->format('Y-m-d H:i:s');
+        }
+    }
+
+    $latitude = isset($metadata['GPSLatitude'])
+        && is_numeric($metadata['GPSLatitude'])
+        ? (float) $metadata['GPSLatitude']
+        : null;
+
+    $longitude = isset($metadata['GPSLongitude'])
+        && is_numeric($metadata['GPSLongitude'])
+        ? (float) $metadata['GPSLongitude']
+        : null;
+
+    if (
+        $latitude === null ||
+        $longitude === null ||
+        $latitude < -90 ||
+        $latitude > 90 ||
+        $longitude < -180 ||
+        $longitude > 180
+    ) {
+        $latitude = null;
+        $longitude = null;
+    }
+
+    return array(
+        'captured_at' => $captured_at,
+        'latitude'    => $latitude,
+        'longitude'   => $longitude,
+        'filename'    => isset($metadata['FileName'])
+            ? sanitize_file_name($metadata['FileName'])
+            : basename($file_path),
+    );
+}
+
+/**
+ * Reverse-geocode photograph GPS coordinates using OpenStreetMap Nominatim.
+ *
+ * @param float $latitude  GPS latitude.
+ * @param float $longitude GPS longitude.
+ * @return array|WP_Error Location details or an error.
+ */
+function aussie_lap_reverse_geocode_photo($latitude, $longitude) {
+
+    if (
+        !is_numeric($latitude) ||
+        !is_numeric($longitude) ||
+        $latitude < -90 ||
+        $latitude > 90 ||
+        $longitude < -180 ||
+        $longitude > 180
+    ) {
+        return new WP_Error(
+            'invalid_gps_coordinates',
+            'Valid GPS coordinates are required.'
+        );
+    }
+
+    // Cache locations using coordinates rounded to five decimal places.
+    $latitude_key  = number_format((float) $latitude, 5, '.', '');
+    $longitude_key = number_format((float) $longitude, 5, '.', '');
+
+    $cache_key = 'noiesmo_photo_location_' . md5(
+        $latitude_key . ',' . $longitude_key
+    );
+
+    $cached = get_transient($cache_key);
+
+    if ($cached !== false) {
+        return $cached;
+    }
+
+    // Respect Nominatim's maximum of one request per second.
+    $last_request = (float) get_transient('noiesmo_nominatim_last_request');
+    $elapsed = microtime(true) - $last_request;
+
+    if ($last_request > 0 && $elapsed < 1) {
+        usleep((int) ((1 - $elapsed) * 1000000));
+    }
+
+    set_transient(
+        'noiesmo_nominatim_last_request',
+        microtime(true),
+        10
+    );
+
+    $url = add_query_arg(
+        array(
+            'format'         => 'jsonv2',
+            'lat'            => $latitude,
+            'lon'            => $longitude,
+            'zoom'           => 14,
+            'addressdetails' => 1,
+        ),
+        'https://nominatim.openstreetmap.org/reverse'
+    );
+
+    $response = wp_remote_get(
+        $url,
+        array(
+            'timeout'     => 15,
+            'redirection' => 2,
+            'headers'     => array(
+                'User-Agent' => 'NoiesmoAdventureManager/1.0.2 (https://github.com/noiesmo/trip-manager)',
+                'Accept'     => 'application/json',
+            ),
+        )
+    );
+
+    if (is_wp_error($response)) {
+        return new WP_Error(
+            'nominatim_request_failed',
+            'OpenStreetMap location lookup failed: ' .
+                $response->get_error_message()
+        );
+    }
+
+    $status_code = wp_remote_retrieve_response_code($response);
+
+    if ($status_code !== 200) {
+        return new WP_Error(
+            'nominatim_http_error',
+            'OpenStreetMap returned HTTP status ' . $status_code . '.'
+        );
+    }
+
+    $data = json_decode(
+        wp_remote_retrieve_body($response),
+        true
+    );
+
+    if (
+        !is_array($data) ||
+        empty($data['address']) ||
+        !is_array($data['address'])
+    ) {
+        return new WP_Error(
+            'nominatim_invalid_response',
+            'OpenStreetMap returned no usable address details.'
+        );
+    }
+
+    $address = $data['address'];
+
+    // Preferred locality hierarchy.
+    $location_keys = array(
+        'city',
+        'town',
+        'suburb',
+        'city_district',
+        'hamlet',
+        'village',
+        'locality',
+    );
+
+    $location = '';
+
+    foreach ($location_keys as $key) {
+        if (!empty($address[$key])) {
+            $location = sanitize_text_field($address[$key]);
+            break;
+        }
+    }
+
+    // Fall back to county or district if no locality is available.
+    if (!$location) {
+        foreach (array('county', 'state_district', 'municipality') as $key) {
+            if (!empty($address[$key])) {
+                $location = sanitize_text_field($address[$key]);
+                break;
+            }
+        }
+    }
+
+    $result = array(
+        'location'     => $location,
+        'display_name' => isset($data['display_name'])
+            ? sanitize_text_field($data['display_name'])
+            : '',
+        'address'      => $address,
+        'place_id'     => isset($data['place_id'])
+            ? absint($data['place_id'])
+            : 0,
+    );
+
+    // Cache successful lookups for 30 days.
+    set_transient($cache_key, $result, 30 * DAY_IN_SECONDS);
+
+    return $result;
+}
+
+/**
+ * AJAX handler for analysing a photograph before bulk import.
+ */
+function aussie_lap_ajax_analyse_bulk_photo() {
+
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error(
+            array('message' => 'You are not authorised to analyse photographs.'),
+            403
+        );
+    }
+
+    check_ajax_referer(
+        'aussie_lap_analyse_bulk_photo',
+        'nonce'
+    );
+
+    $attachment_id = isset($_POST['attachment_id'])
+        ? absint($_POST['attachment_id'])
+        : 0;
+
+    if (!$attachment_id) {
+        wp_send_json_error(
+            array('message' => 'Invalid photograph attachment ID.'),
+            400
+        );
+    }
+
+    $metadata = aussie_lap_extract_photo_metadata($attachment_id);
+
+    if (is_wp_error($metadata)) {
+        wp_send_json_error(
+            array('message' => $metadata->get_error_message()),
+            400
+        );
+    }
+
+    $attachment = get_post($attachment_id);
+
+    if (!$attachment) {
+        wp_send_json_error(
+            array('message' => 'The photograph attachment could not be found.'),
+            404
+        );
+    }
+
+    $location = '';
+    $location_details = array();
+    $display_name = '';
+    $geocode_error = '';
+
+    // Only attempt reverse geocoding when valid GPS coordinates exist.
+    if (
+        $metadata['latitude'] !== null &&
+        $metadata['longitude'] !== null
+    ) {
+        $geocoded = aussie_lap_reverse_geocode_photo(
+            $metadata['latitude'],
+            $metadata['longitude']
+        );
+
+        if (is_wp_error($geocoded)) {
+            $geocode_error = $geocoded->get_error_message();
+        } else {
+            $location = $geocoded['location'];
+            $location_details = $geocoded['address'];
+            $display_name = $geocoded['display_name'];
+        }
+    }
+
+    // Suggest a title using the location and original filename.
+    $filename_title = pathinfo(
+        $metadata['filename'],
+        PATHINFO_FILENAME
+    );
+
+    $suggested_title = $location
+        ? $location . ' - ' . $filename_title
+        : $attachment->post_title;
+
+    if (trim($suggested_title) === '') {
+        $suggested_title = 'Trip Photo ' . $attachment_id;
+    }
+
+    wp_send_json_success(
+        array(
+            'attachment_id'    => $attachment_id,
+            'filename'         => $metadata['filename'],
+            'captured_at'      => $metadata['captured_at'],
+            'latitude'         => $metadata['latitude'],
+            'longitude'        => $metadata['longitude'],
+            'location'         => $location,
+            'location_details' => $location_details,
+            'display_name'     => $display_name,
+            'suggested_title'  => $suggested_title,
+            'geocode_error'    => $geocode_error,
+        )
+    );
+}
+
+add_action(
+    'wp_ajax_lap_analyse_bulk_photo',
+    'aussie_lap_ajax_analyse_bulk_photo'
+);

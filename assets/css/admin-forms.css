@@ -201,7 +201,7 @@
 
 /* Conditional administration controls. */
 .lap-admin-hidden {
-    display: none;
+    display: none !important;
 }
 
 
