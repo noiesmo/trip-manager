@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Noiesmo Adventure Manager
  * Description: A flexible trip management system for adventures of all kinds.
- * Version: 1.0.2
+ * Version: 1.0.3
  * Author: Michael Noiesen
  * Author URI: https://github.com/noiesmo
  * License: GPL-2.0-or-later
@@ -68,6 +68,7 @@ require_once __DIR__ . '/route-map.php';
 require_once __DIR__ . '/places-display.php';
 require_once __DIR__ . '/itinerary-display.php';
 require_once __DIR__ . '/photos-display.php';
+require_once __DIR__ . '/camping-display.php';
 require_once __DIR__ . '/updates-display.php';
 require_once __DIR__ . '/venues-manager.php';
 require_once __DIR__ . '/venues-display.php';
@@ -104,8 +105,9 @@ function aussie_lap_enqueue_public_styles() {
     $has_places = has_shortcode($content, 'aussie_lap_places');
     $has_combined_places_venues = has_shortcode($content, 'aussie_lap_places_venues');
     $has_cruise_overview = has_shortcode($content, 'aussie_lap_cruise_overview');
+    $has_camping_adventure = has_shortcode($content, 'camping_adventure');
 
-    if ($has_itinerary || $has_places || $has_combined_places_venues || $has_cruise_overview) {
+    if ($has_itinerary || $has_places || $has_combined_places_venues || $has_cruise_overview || $has_camping_adventure) {
         wp_enqueue_style(
             'aussie-lap-core',
             $css_url . 'core.css',
@@ -120,8 +122,19 @@ function aussie_lap_enqueue_public_styles() {
             filemtime($css_dir . 'theme-compatible.css')
         );
     }
+    // Camping Adventures reuse the shared Trip Photo gallery styles.
+    if ($has_camping_adventure) {
+        wp_enqueue_style(
+            'aussie-lap-photos',
+            $css_url . 'photos.css',
+            array(),
+            filemtime($css_dir . 'photos.css')
+        );
+    }
+
     $components = array(
         'aussie_lap_gallery' => 'photos.css',
+        'camping_adventure' => 'camping.css',
         'aussie_lap_updates' => 'updates.css',
         'aussie_lap_venues'  => 'venues.css',
         'aussie_lap_places_venues' => 'venues.css',
@@ -465,7 +478,7 @@ function aussie_lap_manager_dashboard() {
 	        'show_ui'      => true,
 	        'show_in_menu' => 'aussie-lap-manager',
 	        'show_in_rest' => false,
-	        'supports'     => array('title', 'editor', 'excerpt'),
+	        'supports'     => array('title', 'editor', 'excerpt', 'thumbnail'),
 	        'has_archive'  => false,
 	        'rewrite'      => false,
 	    ));
@@ -508,6 +521,21 @@ function aussie_lap_manager_dashboard() {
 
             $defaults = array(
 		    'trip_title'              => get_the_title($post->ID),
+                    'adventure_type'          => '',
+                    'camping_category'        => '',
+
+                    // Camping Adventure details.
+                    'camping_destination'       => '',
+                    'trip_date_from'            => '',
+                    'trip_date_to'              => '',
+                    'campground_name'            => '',
+                    'campground_address'         => '',
+                    'campground_website_url'     => '',
+                    'campground_directions_url'  => '',
+                    'camping_distance'           => '',
+                    'camping_nights'             => '',
+                    'camping_motorcycle'         => '',
+                    'camping_equipment'          => '',
                     'map_type'                => $default_map_type,
 		    'activity_singular'       => 'travel day',
 		    'activity_plural'         => 'travel days',
@@ -531,11 +559,17 @@ function aussie_lap_manager_dashboard() {
 		    'countdown_date'          => '',
 		    'countdown_time'          => '',
 		);
-	    $details = wp_parse_args(
-	        get_post_meta($post->ID, '_aussie_lap_adventure_details', true),
-	        $defaults
-	    );
-	    ?>
+	                $details = wp_parse_args(
+                get_post_meta($post->ID, '_aussie_lap_adventure_details', true),
+                $defaults
+            );
+
+            // Infer a default type for existing Adventures.
+            if (empty($details['adventure_type'])) {
+                $details['adventure_type'] =
+                    ($details['map_type'] === 'cruise') ? 'cruise' : 'touring';
+            }
+            ?>
 
 	<table class="form-table" role="presentation">
 	    <tr>
@@ -549,8 +583,139 @@ function aussie_lap_manager_dashboard() {
 	    </tr>
 
 	    <tr>
-	        <th><label for="activity_singular">Activity (singular)</label></th>
-	        <td>
+            <th><label for="adventure_type">Adventure Type</label></th>
+            <td>
+                <select id="adventure_type" name="adventure_type">
+                    <option value="touring" <?php selected($details['adventure_type'], 'touring'); ?>>Touring</option>
+                    <option value="camping" <?php selected($details['adventure_type'], 'camping'); ?>>Camping</option>
+                    <option value="cruise" <?php selected($details['adventure_type'], 'cruise'); ?>>Cruise</option>
+                    <option value="other" <?php selected($details['adventure_type'], 'other'); ?>>Other</option>
+                </select>
+                <p class="description">Select the type of Adventure.</p>
+            </td>
+        </tr>
+
+        <tr id="camping_category_row">
+            <th><label for="camping_category">Camping Category</label></th>
+            <td>
+                <select id="camping_category" name="camping_category">
+                    <option value="">— Select a category —</option>
+                    <option value="overnight" <?php selected($details['camping_category'], 'overnight'); ?>>Overnight Trips</option>
+                    <option value="weekend" <?php selected($details['camping_category'], 'weekend'); ?>>Weekend Getaways</option>
+                    <option value="short_adventures" <?php selected($details['camping_category'], 'short_adventures'); ?>>Short Camping Adventures</option>
+                </select>
+            </td>
+        </tr>
+
+        <tr class="camping-detail-row">
+            <th colspan="2">
+                <h3>Camping Details</h3>
+            </th>
+        </tr>
+
+        <tr class="camping-detail-row">
+            <th><label for="camping_destination">Camping Destination</label></th>
+            <td>
+                <input type="text" id="camping_destination"
+                    name="camping_destination" class="regular-text"
+                    value="<?php echo esc_attr($details['camping_destination']); ?>">
+                <p class="description">The town, region or destination for this camping trip.</p>
+            </td>
+        </tr>
+
+        <tr class="camping-detail-row">
+            <th><label for="trip_date_from">Trip Start Date</label></th>
+            <td>
+                <input type="date" id="trip_date_from" name="trip_date_from"
+                    value="<?php echo esc_attr($details['trip_date_from']); ?>">
+            </td>
+        </tr>
+
+        <tr class="camping-detail-row">
+            <th><label for="trip_date_to">Trip Finish Date</label></th>
+            <td>
+                <input type="date" id="trip_date_to" name="trip_date_to"
+                    value="<?php echo esc_attr($details['trip_date_to']); ?>">
+                <p class="description">Optional. Leave blank for a single-day or overnight trip.</p>
+            </td>
+        </tr>
+
+        <tr class="camping-detail-row">
+            <th><label for="campground_name">Campground Name</label></th>
+            <td>
+                <input type="text" id="campground_name" name="campground_name"
+                    class="regular-text"
+                    value="<?php echo esc_attr($details['campground_name']); ?>">
+            </td>
+        </tr>
+
+        <tr class="camping-detail-row">
+            <th><label for="campground_address">Campground Address</label></th>
+            <td>
+                <input type="text" id="campground_address"
+                    name="campground_address" class="regular-text"
+                    value="<?php echo esc_attr($details['campground_address']); ?>">
+            </td>
+        </tr>
+
+        <tr class="camping-detail-row">
+            <th><label for="campground_website_url">Campground Website / Booking URL</label></th>
+            <td>
+                <input type="url" id="campground_website_url"
+                    name="campground_website_url" class="regular-text"
+                    value="<?php echo esc_attr($details['campground_website_url']); ?>">
+            </td>
+        </tr>
+
+        <tr class="camping-detail-row">
+            <th><label for="campground_directions_url">Google Maps Directions URL</label></th>
+            <td>
+                <input type="url" id="campground_directions_url"
+                    name="campground_directions_url" class="regular-text"
+                    value="<?php echo esc_attr($details['campground_directions_url']); ?>">
+                <p class="description">Paste a Google Maps directions link to the campground.</p>
+            </td>
+        </tr>
+
+        <tr class="camping-detail-row">
+            <th><label for="camping_distance">Distance Travelled (km)</label></th>
+            <td>
+                <input type="number" id="camping_distance"
+                    name="camping_distance" min="0" step="0.1"
+                    value="<?php echo esc_attr($details['camping_distance']); ?>">
+            </td>
+        </tr>
+
+        <tr class="camping-detail-row">
+            <th><label for="camping_nights">Number of Nights</label></th>
+            <td>
+                <input type="number" id="camping_nights"
+                    name="camping_nights" min="0" step="1"
+                    value="<?php echo esc_attr($details['camping_nights']); ?>">
+            </td>
+        </tr>
+
+        <tr class="camping-detail-row">
+            <th><label for="camping_motorcycle">Motorcycle Used</label></th>
+            <td>
+                <input type="text" id="camping_motorcycle"
+                    name="camping_motorcycle" class="regular-text"
+                    value="<?php echo esc_attr($details['camping_motorcycle']); ?>">
+            </td>
+        </tr>
+
+        <tr class="camping-detail-row">
+            <th><label for="camping_equipment">Camping Equipment Tested</label></th>
+            <td>
+                <textarea id="camping_equipment" name="camping_equipment"
+                    rows="4" class="large-text"><?php echo esc_textarea($details['camping_equipment']); ?></textarea>
+                <p class="description">Optional notes about camping gear used or tested on this trip.</p>
+            </td>
+        </tr>
+
+        <tr>
+            <th><label for="activity_singular">Activity (singular)</label></th>
+                <td>
 	            <input type="text" id="activity_singular" name="activity_singular"
 	                class="regular-text"
 	                value="<?php echo esc_attr($details['activity_singular']); ?>">
@@ -842,8 +1007,9 @@ function aussie_lap_manager_dashboard() {
 	            <th>Distance Tracking</th>
 	            <td>
 	                <label>
-	                    <input type="checkbox" name="track_distance" value="1"
-	                        <?php checked(!empty($details['track_distance'])); ?>>
+                           <input type="hidden" name="track_distance_present" value="1">
+                           <input type="checkbox" name="track_distance" value="1"
+                <?php checked(!empty($details['track_distance'])); ?>>
 	                    Track adventure distance
 	                </label>
 	            </td>
@@ -887,7 +1053,22 @@ function aussie_lap_manager_dashboard() {
 	        </tr>
 	    </table>
 
-	    <?php
+
+        <script>
+        jQuery(function($) {
+            function toggleCampingCategory() {
+                var isCamping = $('#adventure_type').val() === 'camping';
+
+                $('#camping_category_row').toggle(isCamping);
+                $('.camping-detail-row').toggle(isCamping);
+            }
+
+            $('#adventure_type').on('change', toggleCampingCategory);
+            toggleCampingCategory();
+        });
+        </script>
+
+        <?php
 	}
 
 	/**
@@ -926,27 +1107,70 @@ function aussie_lap_manager_dashboard() {
 	    }
 
 	    $existing_adventure_details = get_post_meta(
-            $post_id,
-            '_aussie_lap_adventure_details',
-            true
+                $post_id,
+                '_aussie_lap_adventure_details',
+                true
+            );
+
+        // Start with existing metadata so unrelated settings are preserved.
+        $details = is_array($existing_adventure_details)
+            ? $existing_adventure_details
+            : array();
+
+        // Save Adventure Type.
+        $allowed_adventure_types = array('touring', 'camping', 'cruise', 'other');
+
+        $submitted_adventure_type = isset($_POST['adventure_type']) && is_scalar($_POST['adventure_type'])
+            ? sanitize_key(wp_unslash($_POST['adventure_type']))
+            : '';
+
+        if (in_array($submitted_adventure_type, $allowed_adventure_types, true)) {
+            $details['adventure_type'] = $submitted_adventure_type;
+        } elseif (!in_array($details['adventure_type'] ?? '', $allowed_adventure_types, true)) {
+            // Infer the type for older Adventures that have not been classified.
+            $details['adventure_type'] =
+                (($details['map_type'] ?? '') === 'cruise') ? 'cruise' : 'touring';
+        }
+
+
+        // Save Camping Category only for Camping Adventures.
+        $allowed_camping_categories = array(
+            'overnight',
+            'weekend',
+            'short_adventures',
         );
 
-        $details = array();
+        if (($details['adventure_type'] ?? '') === 'camping') {
+            if (isset($_POST['camping_category']) && is_scalar($_POST['camping_category'])) {
+                $submitted_camping_category = sanitize_key(
+                    wp_unslash($_POST['camping_category'])
+                );
 
-	    $text_fields = array(
-		'trip_title',
-	        'activity_singular',
-	        'activity_plural',
-	        'trip_description',
-	    );
+                $details['camping_category'] = in_array(
+                    $submitted_camping_category,
+                    $allowed_camping_categories,
+                    true
+                ) ? $submitted_camping_category : '';
+            }
+        } else {
+            $details['camping_category'] = '';
+        }
 
-	    foreach ($text_fields as $field) {
-	        $details[$field] = isset($_POST[$field]) && is_scalar($_POST[$field])
-	            ? sanitize_text_field(wp_unslash($_POST[$field]))
-	            : '';
-	    }
+        // Save submitted text fields without overwriting missing values.
+        $text_fields = array(
+            'trip_title',
+            'activity_singular',
+            'activity_plural',
+            'trip_description',
+        );
 
-	    // Save the selected Adventure Map Type.
+        foreach ($text_fields as $field) {
+            if (isset($_POST[$field]) && is_scalar($_POST[$field])) {
+                $details[$field] = sanitize_text_field(
+                    wp_unslash($_POST[$field])
+                );
+            }
+        }
             $allowed_map_types = array('road', 'cruise', 'standard');
 
             $submitted_map_type = isset($_POST['map_type']) && is_scalar($_POST['map_type'])
@@ -972,113 +1196,110 @@ function aussie_lap_manager_dashboard() {
                 $details['map_type'] = $default_map_type;
             }
 
-            $details['trip_website_url'] = isset($_POST['trip_website_url']) && is_scalar($_POST['trip_website_url'])
-	        ? esc_url_raw(wp_unslash($_POST['trip_website_url']))
-	        : '';
+                        // Save optional website URL when submitted.
+            if (isset($_POST['trip_website_url']) && is_scalar($_POST['trip_website_url'])) {
+                $details['trip_website_url'] = esc_url_raw(
+                    wp_unslash($_POST['trip_website_url'])
+                );
+            }
 
-	    // Save optional starting location name.
-	    $details['starting_location_name'] = isset($_POST['starting_location_name']) && is_scalar($_POST['starting_location_name'])
-	        ? sanitize_text_field(wp_unslash($_POST['starting_location_name']))
-	        : '';
+            // Save optional starting location name when submitted.
+            if (isset($_POST['starting_location_name']) && is_scalar($_POST['starting_location_name'])) {
+                $details['starting_location_name'] = sanitize_text_field(
+                    wp_unslash($_POST['starting_location_name'])
+                );
+            }
 
-	    // Save and validate starting coordinates.
-	    $latitude = isset($_POST['starting_location_latitude']) && is_scalar($_POST['starting_location_latitude'])
-	        ? trim(sanitize_text_field(wp_unslash($_POST['starting_location_latitude'])))
-	        : '';
+            // Save and validate starting coordinates when submitted.
+            if (isset($_POST['starting_location_latitude']) && is_scalar($_POST['starting_location_latitude'])) {
+                $latitude = trim(sanitize_text_field(wp_unslash($_POST['starting_location_latitude'])));
 
-	    $longitude = isset($_POST['starting_location_longitude']) && is_scalar($_POST['starting_location_longitude'])
-	        ? trim(sanitize_text_field(wp_unslash($_POST['starting_location_longitude'])))
-	        : '';
+                $details['starting_location_latitude'] =
+                    is_numeric($latitude) && $latitude >= -90 && $latitude <= 90
+                        ? (float) $latitude
+                        : '';
+            }
 
-	    $details['starting_location_latitude'] =
-	        is_numeric($latitude) && $latitude >= -90 && $latitude <= 90
-	            ? (float) $latitude
-	            : '';
+            if (isset($_POST['starting_location_longitude']) && is_scalar($_POST['starting_location_longitude'])) {
+                $longitude = trim(sanitize_text_field(wp_unslash($_POST['starting_location_longitude'])));
 
-	    $details['starting_location_longitude'] =
-	        is_numeric($longitude) && $longitude >= -180 && $longitude <= 180
-	            ? (float) $longitude
-	            : '';
+                $details['starting_location_longitude'] =
+                    is_numeric($longitude) && $longitude >= -180 && $longitude <= 180
+                        ? (float) $longitude
+                        : '';
+            }
 
+                        // Save page assignments only when submitted.
+            $page_fields = array(
+                'introduction_page_id',
+                'itinerary_page_id',
+                'route_map_page_id',
+                'photo_gallery_page_id',
+                'trip_updates_page_id',
+                'places_to_see_page_id',
+                'food_drink_venues_page_id',
+            );
 
-	$details['introduction_page_id'] = isset($_POST['introduction_page_id']) && is_scalar($_POST['introduction_page_id'])
-	    ? absint(wp_unslash($_POST['introduction_page_id']))
-	    : 0;
+            foreach ($page_fields as $field) {
+                if (isset($_POST[$field]) && is_scalar($_POST[$field])) {
+                    $details[$field] = absint(wp_unslash($_POST[$field]));
+                }
+            }
 
-	$details['itinerary_page_id'] = isset($_POST['itinerary_page_id']) && is_scalar($_POST['itinerary_page_id'])
-	    ? absint(wp_unslash($_POST['itinerary_page_id']))
-	    : 0;
+            if (isset($_POST['track_distance_present'])) {
+                $details['track_distance'] = isset($_POST['track_distance']) ? 1 : 0;
+            }
 
-	$details['route_map_page_id'] = isset($_POST['route_map_page_id']) && is_scalar($_POST['route_map_page_id'])
-	    ? absint(wp_unslash($_POST['route_map_page_id']))
-	    : 0;
+	                // Save distance unit only when submitted.
+            if (isset($_POST['distance_unit']) && is_scalar($_POST['distance_unit'])) {
+                $distance_unit = sanitize_text_field(wp_unslash($_POST['distance_unit']));
 
-	$details['photo_gallery_page_id'] = isset($_POST['photo_gallery_page_id']) && is_scalar($_POST['photo_gallery_page_id'])
-	    ? absint(wp_unslash($_POST['photo_gallery_page_id']))
-	    : 0;
+                if (in_array($distance_unit, array('km', 'mi'), true)) {
+                    $details['distance_unit'] = $distance_unit;
+                }
+            }
 
+            // Save accommodation currency only when submitted.
+            if (isset($_POST['accommodation_currency']) && is_scalar($_POST['accommodation_currency'])) {
+                $currency = sanitize_text_field(wp_unslash($_POST['accommodation_currency']));
 
-	    $details['trip_updates_page_id'] = isset($_POST['trip_updates_page_id']) && is_scalar($_POST['trip_updates_page_id'])
-	        ? absint(wp_unslash($_POST['trip_updates_page_id']))
-	        : 0;
+                $allowed_currencies = array('AUD', 'USD', 'EUR', 'GBP', 'NZD', 'CAD', 'CHF', 'JPY');
 
-	    $details['places_to_see_page_id'] = isset($_POST['places_to_see_page_id']) && is_scalar($_POST['places_to_see_page_id'])
-	        ? absint(wp_unslash($_POST['places_to_see_page_id']))
-	        : 0;
-	    $details['food_drink_venues_page_id'] = isset($_POST['food_drink_venues_page_id']) && is_scalar($_POST['food_drink_venues_page_id'])
-	        ? absint(wp_unslash($_POST['food_drink_venues_page_id']))
-	        : 0;
+                if (in_array($currency, $allowed_currencies, true)) {
+                    $details['accommodation_currency'] = $currency;
+                }
+            }
 
-	    $details['track_distance'] = isset($_POST['track_distance']) ? 1 : 0;
+                        // Save countdown date only when submitted.
+            if (isset($_POST['countdown_date']) && is_scalar($_POST['countdown_date'])) {
+                $countdown_date = sanitize_text_field(wp_unslash($_POST['countdown_date']));
 
-	    $distance_unit = isset($_POST['distance_unit']) && is_scalar($_POST['distance_unit'])
-	        ? sanitize_text_field(wp_unslash($_POST['distance_unit']))
-	        : 'km';
+                if (
+                    $countdown_date !== '' &&
+                    preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $countdown_date)
+                ) {
+                    $date_parts = explode('-', $countdown_date);
 
-	    $details['distance_unit'] = in_array($distance_unit, array('km', 'mi'), true)
-	        ? $distance_unit
-	        : 'km';
+                    if (!checkdate((int) $date_parts[1], (int) $date_parts[2], (int) $date_parts[0])) {
+                        $countdown_date = '';
+                    }
+                } else {
+                    $countdown_date = '';
+                }
 
-	    $currency = isset($_POST['accommodation_currency']) && is_scalar($_POST['accommodation_currency'])
-	        ? sanitize_text_field(wp_unslash($_POST['accommodation_currency']))
-	        : 'AUD';
+                $details['countdown_date'] = $countdown_date;
+            }
 
-	    $allowed_currencies = array('AUD', 'USD', 'EUR', 'GBP', 'NZD', 'CAD', 'CHF', 'JPY');
+            // Save countdown time only when submitted.
+            if (isset($_POST['countdown_time']) && is_scalar($_POST['countdown_time'])) {
+                $countdown_time = sanitize_text_field(wp_unslash($_POST['countdown_time']));
 
-	    $details['accommodation_currency'] = in_array($currency, $allowed_currencies, true)
-	        ? $currency
-	        : 'AUD';
+                $details['countdown_time'] = preg_match('/^(?:[01]\\d|2[0-3]):[0-5]\\d$/', $countdown_time)
+                    ? $countdown_time
+                    : '';
+            }
 
-		// Save adventure countdown date.
-		$countdown_date = isset($_POST['countdown_date']) && is_scalar($_POST['countdown_date'])
-		    ? sanitize_text_field(wp_unslash($_POST['countdown_date']))
-		    : '';
-
-		if (
-		    $countdown_date !== '' &&
-		    preg_match('/^\d{4}-\d{2}-\d{2}$/', $countdown_date)
-		) {
-		    $date_parts = explode('-', $countdown_date);
-
-		    if (!checkdate((int) $date_parts[1], (int) $date_parts[2], (int) $date_parts[0])) {
-		        $countdown_date = '';
-		    }
-		} else {
-		    $countdown_date = '';
-		}
-
-		$details['countdown_date'] = $countdown_date;
-
-		// Save optional adventure countdown time.
-		$countdown_time = isset($_POST['countdown_time']) && is_scalar($_POST['countdown_time'])
-		    ? sanitize_text_field(wp_unslash($_POST['countdown_time']))
-		    : '';
-
-		$details['countdown_time'] = preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $countdown_time)
-		    ? $countdown_time
-		    : '';
-
-	    // Save the GPX display setting. Existing Adventures default to disabled.
+            // Save the GPX display setting. Existing Adventures default to disabled.
               if (isset($_POST['enable_gpx_tracks_present'])) {
                   $enable_gpx_tracks = isset($_POST['enable_gpx_tracks']) && is_scalar($_POST['enable_gpx_tracks'])
                       ? sanitize_text_field(wp_unslash($_POST['enable_gpx_tracks']))
@@ -1114,6 +1335,74 @@ function aussie_lap_manager_dashboard() {
 
                 $details['adventure_gpx_ids'] =
                     aussie_lap_sanitize_gpx_attachment_ids($existing_gpx_ids);
+            }
+
+            // Save Camping Adventure fields when submitted.
+            $camping_text_fields = array(
+                'camping_destination',
+                'campground_name',
+                'campground_address',
+                'camping_motorcycle',
+            );
+
+            foreach ($camping_text_fields as $field) {
+                if (isset($_POST[$field]) && is_scalar($_POST[$field])) {
+                    $details[$field] = sanitize_text_field(wp_unslash($_POST[$field]));
+                }
+            }
+
+            if (isset($_POST['campground_website_url']) && is_scalar($_POST['campground_website_url'])) {
+                $details['campground_website_url'] = esc_url_raw(wp_unslash($_POST['campground_website_url']));
+            }
+
+            if (isset($_POST['campground_directions_url']) && is_scalar($_POST['campground_directions_url'])) {
+                $details['campground_directions_url'] = esc_url_raw(wp_unslash($_POST['campground_directions_url']));
+            }
+
+            if (isset($_POST['camping_equipment']) && is_scalar($_POST['camping_equipment'])) {
+                $details['camping_equipment'] = sanitize_textarea_field(wp_unslash($_POST['camping_equipment']));
+            }
+
+            // Validate Camping trip dates.
+            foreach (array('trip_date_from', 'trip_date_to') as $field) {
+                if (isset($_POST[$field]) && is_scalar($_POST[$field])) {
+                    $date = sanitize_text_field(wp_unslash($_POST[$field]));
+
+                    if ($date !== '') {
+                        if (preg_match('/^\\d{4}-\\d{2}-\\d{2}$/', $date)) {
+                            $parts = explode('-', $date);
+
+                            if (!checkdate((int) $parts[1], (int) $parts[2], (int) $parts[0])) {
+                                $date = '';
+                            }
+                        } else {
+                            $date = '';
+                        }
+                    }
+
+                    $details[$field] = $date;
+                }
+            }
+
+            // Validate optional Camping distance.
+            if (isset($_POST['camping_distance']) && is_scalar($_POST['camping_distance'])) {
+                $distance = trim((string) wp_unslash($_POST['camping_distance']));
+
+                $details['camping_distance'] = (
+                    $distance !== '' &&
+                    is_numeric($distance) &&
+                    (float) $distance >= 0
+                ) ? (float) $distance : '';
+            }
+
+            // Validate optional number of Camping nights.
+            if (isset($_POST['camping_nights']) && is_scalar($_POST['camping_nights'])) {
+                $nights = trim((string) wp_unslash($_POST['camping_nights']));
+
+                $details['camping_nights'] = (
+                    $nights !== '' &&
+                    ctype_digit($nights)
+                ) ? absint($nights) : '';
             }
 
             update_post_meta(

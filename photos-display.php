@@ -103,6 +103,22 @@ add_action('add_meta_boxes_lap_photo', 'aussie_lap_photo_add_adventure_metabox')
 
 
 /**
+ * Check whether an Adventure is classified as Camping.
+ */
+function noiesmo_is_camping_adventure($adventure_id) {
+
+    $details = get_post_meta(
+        absint($adventure_id),
+        '_aussie_lap_adventure_details',
+        true
+    );
+
+    return is_array($details) &&
+        isset($details['adventure_type']) &&
+        $details['adventure_type'] === 'camping';
+}
+
+/**
  * Display the Adventure Assignment selector.
  */
 function aussie_lap_photo_adventure_html($post) {
@@ -138,6 +154,13 @@ function aussie_lap_photo_adventure_html($post) {
 
         <?php foreach ($adventures as $adventure) : ?>
             <option value="<?php echo esc_attr($adventure->ID); ?>"
+                data-adventure-type="<?php
+                    echo esc_attr(
+                        noiesmo_is_camping_adventure($adventure->ID)
+                            ? 'camping'
+                            : 'other'
+                    );
+                ?>"
                 <?php selected($selected_adventure, $adventure->ID); ?>>
                 <?php echo esc_html($adventure->post_title); ?>
             </option>
@@ -232,6 +255,21 @@ function aussie_lap_photo_admin_scripts($hook) {
 jQuery(function($) {
     var videoFrame;
 
+    function togglePhotoStopField() {
+        var selectedOption = $('#lap_photo_adventure_id option:selected');
+        var isCamping = selectedOption.attr('data-adventure-type') === 'camping';
+
+        $('#lap_photo_stop_wrapper').toggle(!isCamping);
+        $('#lap_photo_stop').prop('required', !isCamping);
+
+        if (isCamping) {
+            $('#lap_photo_stop').val('');
+        }
+    }
+
+    $('#lap_photo_adventure_id').on('change', togglePhotoStopField);
+    togglePhotoStopField();
+
     $('#lap_photo_select_video').on('click', function(e) {
         e.preventDefault();
 
@@ -277,7 +315,7 @@ jQuery(function($) {
 
             $('#lap_photo_video_preview').empty().append(video);
 
-            $('#lap_photo_remove_video').removeClass('lap-admin-hidden');
+    $('#lap_photo_remove_video').removeClass('lap-admin-hidden');
         });
 
         videoFrame.open();
@@ -324,6 +362,7 @@ function aussie_lap_photo_details_html($post) {
 
 
     ?>
+    <div id="lap_photo_stop_wrapper">
     <p>
         <label for="lap_photo_stop"><strong>Itinerary Stop</strong></label><br>
         <select name="lap_photo_stop" id="lap_photo_stop" required class="lap-photo-stop-select">
@@ -336,6 +375,7 @@ function aussie_lap_photo_details_html($post) {
             <?php endforeach; ?>
         </select>
     </p>
+    </div>
 
     <p>
         <label for="lap_photo_order"><strong>Display Order</strong></label><br>
@@ -346,10 +386,10 @@ function aussie_lap_photo_details_html($post) {
         <span class="description">Lower numbers appear first within this stop.</span>
     </p>
 
-    <div class="notice notice-info inline">
+    <div class="lap-photo-admin-info">
         <p><strong>How to add a trip photo or video</strong></p>
         <ol>
-            <li>Select the relevant <strong>Itinerary Stop</strong>.</li>
+            <li>For Touring and Cruise Adventures, select the relevant <strong>Itinerary Stop</strong>. Camping photos do not use itinerary stops.</li>
             <li>Give this entry a descriptive title that identifies the photo or video.</li>
             <li>For a photograph, select one image using the <strong>Featured Image</strong> panel on the right.</li>
 	    <li>For a video, use <strong>Select or Upload Video</strong> below. Do not set a Featured Image for a video.</li>
@@ -430,21 +470,29 @@ function aussie_lap_photo_save_details($post_id) {
         return;
     }
 
-    if (isset($_POST['lap_photo_stop'])) {
+    $photo_adventure_id = absint(
+        get_post_meta($post_id, '_lap_adventure_id', true)
+    );
+
+    if (noiesmo_is_camping_adventure($photo_adventure_id)) {
+
+        delete_post_meta($post_id, '_lap_photo_stop_id');
+
+    } elseif (isset($_POST['lap_photo_stop'])) {
+
         $stop_id = absint($_POST['lap_photo_stop']);
 
         if (
             $stop_id &&
             aussie_lap_stop_belongs_to_adventure(
                 $stop_id,
-                get_post_meta($post_id, '_lap_adventure_id', true)
+                $photo_adventure_id
             )
         ) {
             update_post_meta($post_id, '_lap_photo_stop_id', $stop_id);
         } else {
             delete_post_meta($post_id, '_lap_photo_stop_id');
         }
-
     }
 
     if (isset($_POST['lap_photo_order'])) {
@@ -634,6 +682,11 @@ function aussie_lap_gallery_shortcode($atts = array()) {
 
                 <div class="lap-photo-grid">
                 <?php foreach ($photos as $photo) :
+                    $photo_location = trim((string) get_post_meta($photo->ID, '_lap_photo_location', true));
+                    $photo_display_title = $photo_location !== ''
+                        ? $photo_location
+                        : get_the_title($photo);
+
                     $video_id = absint(get_post_meta($photo->ID, '_lap_photo_video_id', true));
                     $video_url = $video_id ? wp_get_attachment_url($video_id) : '';
                     $video_mime = $video_id ? get_post_mime_type($video_id) : '';
@@ -666,8 +719,8 @@ function aussie_lap_gallery_shortcode($atts = array()) {
                         <?php else : ?>
                             <a class="lap-photo-enlarge"
                                href="<?php echo esc_url($full_image); ?>"
-                               data-photo-title="<?php echo esc_attr(get_the_title($photo)); ?>"
-                               aria-label="<?php echo esc_attr('Enlarge ' . get_the_title($photo)); ?>">
+                               data-photo-title="<?php echo esc_attr($photo_display_title); ?>"
+                               aria-label="<?php echo esc_attr('Enlarge ' . $photo_display_title); ?>">
                                 <?php
                                 echo wp_get_attachment_image(
                                     $image_id,
@@ -683,7 +736,7 @@ function aussie_lap_gallery_shortcode($atts = array()) {
                         <?php endif; ?>
 
                             <div class="lap-photo-caption">
-                                <p class="lap-photo-title"><?php echo esc_html(get_the_title($photo)); ?></p>
+                                <p class="lap-photo-title"><?php echo esc_html($photo_display_title); ?></p>
 
                                 <?php if (trim($photo->post_content) !== '') : ?>
                                     <div class="lap-photo-description">
@@ -761,6 +814,11 @@ function aussie_lap_bulk_photos_admin_scripts($hook) {
             var stopSelect = $('#lap_bulk_photo_stop');
             var reviewPanel = $('#lap_bulk_photo_review');
             var createButton = $('#lap_bulk_create_photos');
+
+            function selectedAdventureIsCamping() {
+                return adventureSelect.find('option:selected')
+                    .attr('data-adventure-type') === 'camping';
+            }
 
             var analysisNonce = $('#lap_bulk_analysis_nonce').val();
 
@@ -878,22 +936,26 @@ function aussie_lap_bulk_photos_admin_scripts($hook) {
                 addField('Capture date and time', photo.captured_at, 'captured_at', 'datetime-local');
                 addField('Primary location', photo.location, 'location');
 
-                var stopWrapper = $('<p>');
-                var stopLabel = $('<label>').text('Itinerary stop');
-                var stopDropdown = $('<select>').css({
-                    width: '100%',
-                    maxWidth: '550px'
-                });
+                if (!selectedAdventureIsCamping()) {
+                    var stopWrapper = $('<p>');
+                    var stopLabel = $('<label>').text('Itinerary stop');
+                    var stopDropdown = $('<select>').css({
+                        width: '100%',
+                        maxWidth: '550px'
+                    });
 
-                stopDropdown.html(getStopOptions(photo.stop_id));
+                    stopDropdown.html(getStopOptions(photo.stop_id));
 
-                stopDropdown.on('change', function() {
-                    reviewedPhotos[photo.attachment_id].stop_id = $(this).val();
-                    updateReviewData();
-                });
+                    stopDropdown.on('change', function() {
+                        reviewedPhotos[photo.attachment_id].stop_id = $(this).val();
+                        updateReviewData();
+                    });
 
-                stopWrapper.append(stopLabel, '<br>', stopDropdown);
-                fields.append(stopWrapper);
+                    stopWrapper.append(stopLabel, '<br>', stopDropdown);
+                    fields.append(stopWrapper);
+                } else {
+                    reviewedPhotos[photo.attachment_id].stop_id = '';
+                }
 
                 if (photo.latitude !== null && photo.longitude !== null) {
                     fields.append(
@@ -1076,8 +1138,13 @@ function aussie_lap_bulk_photos_admin_scripts($hook) {
             $('#lap_bulk_select_photos').on('click', function(e) {
                 e.preventDefault();
 
-                if (!adventureSelect.val() || !stopSelect.val()) {
-                    alert('Please select an Adventure and default itinerary stop first.');
+                if (
+                    !adventureSelect.val() ||
+                    (!selectedAdventureIsCamping() && !stopSelect.val())
+                ) {
+                    alert(selectedAdventureIsCamping()
+                        ? 'Please select an Adventure first.'
+                        : 'Please select an Adventure and default itinerary stop first.');
                     return;
                 }
 
@@ -1133,6 +1200,20 @@ function aussie_lap_bulk_photos_admin_scripts($hook) {
 
                 stopSelect.prop('disabled', true);
 
+                function toggleBulkStopField() {
+                    var isCamping = selectedAdventureIsCamping();
+
+                    $('#lap_bulk_photo_stop_row').toggle(!isCamping);
+                    stopSelect.prop('required', !isCamping);
+                    stopSelect.prop('disabled', !adventureSelect.val() || isCamping);
+
+                    if (isCamping) {
+                        stopSelect.val('');
+                    }
+                }
+
+                toggleBulkStopField();
+
                 adventureSelect.on('change', function() {
 
                     var adventureId = $(this).val();
@@ -1152,7 +1233,8 @@ function aussie_lap_bulk_photos_admin_scripts($hook) {
                         }
                     });
 
-                    stopSelect.prop('disabled', !adventureId);
+                    stopSelect.prop('disabled', !adventureId || selectedAdventureIsCamping());
+                    toggleBulkStopField();
 
                     // Existing reviewed assignments must be reselected
                     // if the Adventure changes.
@@ -1176,14 +1258,18 @@ function aussie_lap_bulk_photos_admin_scripts($hook) {
                     return false;
                 }
 
+                var isCamping = selectedAdventureIsCamping();
+
                 var incomplete = photoIds.some(function(id) {
                     var photo = reviewedPhotos[id];
-                    return !photo || !photo.stop_id || !photo.title;
+                    return !photo || !photo.title || (!isCamping && !photo.stop_id);
                 });
 
                 if (incomplete) {
                     e.preventDefault();
-                    alert('Please provide a title and itinerary stop for every photograph.');
+                    alert(isCamping
+                        ? 'Please provide a title for every photograph.'
+                        : 'Please provide a title and itinerary stop for every photograph.');
                     return false;
                 }
             });
@@ -1230,17 +1316,20 @@ function aussie_lap_process_bulk_photos() {
         wp_die('Please select a valid Adventure.');
     }
 
-    // Validate the default stop retained by the existing form.
+    // Camping photographs do not require itinerary stops.
+    $is_camping = noiesmo_is_camping_adventure($adventure_id);
+
+    // Validate the default stop for Touring and Cruise Adventures.
     $default_stop_id = isset($_POST['lap_bulk_photo_stop'])
         ? absint($_POST['lap_bulk_photo_stop'])
         : 0;
 
-    if (
+    if (!$is_camping && (
         !$default_stop_id ||
         get_post_type($default_stop_id) !== 'lap_stop' ||
         get_post_status($default_stop_id) !== 'publish' ||
         absint(get_post_meta($default_stop_id, '_lap_adventure_id', true)) !== $adventure_id
-    ) {
+    )) {
         wp_die('Please select a valid default itinerary stop belonging to the selected Adventure.');
     }
 
@@ -1359,16 +1448,16 @@ function aussie_lap_process_bulk_photos() {
             wp_die('Every photograph must have a title.');
         }
 
-        $stop_id = isset($review['stop_id'])
-            ? absint($review['stop_id'])
-            : 0;
+        $stop_id = $is_camping
+            ? 0
+            : (isset($review['stop_id']) ? absint($review['stop_id']) : 0);
 
-        if (
+        if (!$is_camping && (
             !$stop_id ||
             get_post_type($stop_id) !== 'lap_stop' ||
             get_post_status($stop_id) !== 'publish' ||
             absint(get_post_meta($stop_id, '_lap_adventure_id', true)) !== $adventure_id
-        ) {
+        )) {
             wp_die('Every photograph must be assigned to a published itinerary stop belonging to the selected Adventure.');
         }
 
@@ -1455,11 +1544,15 @@ function aussie_lap_process_bulk_photos() {
             continue;
         }
 
-        update_post_meta(
-            $new_photo_id,
-            '_lap_photo_stop_id',
-            $photo['stop_id']
-        );
+        if (!empty($photo['stop_id'])) {
+            update_post_meta(
+                $new_photo_id,
+                '_lap_photo_stop_id',
+                $photo['stop_id']
+            );
+        } else {
+            delete_post_meta($new_photo_id, '_lap_photo_stop_id');
+        }
 
         update_post_meta(
             $new_photo_id,
@@ -1629,7 +1722,7 @@ function aussie_lap_bulk_photos_page() {
             and create a separate draft entry for each photograph.
         </p>
 
-        <div class="notice notice-info inline">
+        <div class="lap-photo-admin-info">
             <p>
                 Each photograph will become its own draft Trip Photo entry.
                 The Media Library title will be used as the initial entry title.
@@ -1676,7 +1769,9 @@ function aussie_lap_bulk_photos_page() {
 	            <option value="">Select an Adventure</option>
 
 	            <?php foreach ($adventures as $adventure) : ?>
-	                <option value="<?php echo esc_attr($adventure->ID); ?>">
+	                <option
+                            value="<?php echo esc_attr($adventure->ID); ?>"
+                            data-adventure-type="<?php echo noiesmo_is_camping_adventure($adventure->ID) ? 'camping' : 'other'; ?>">
 	                    <?php echo esc_html($adventure->post_title); ?>
 	                </option>
 	            <?php endforeach; ?>
@@ -1684,11 +1779,11 @@ function aussie_lap_bulk_photos_page() {
 	        </select>
 
 	        <p class="description">
-	            Select the Adventure before choosing an itinerary stop.
+	            For Touring and Cruise Adventures, select an itinerary stop. Camping Adventures do not use itinerary stops.
 	        </p>
 	    </td>
 	</tr>
-            <tr>
+            <tr id="lap_bulk_photo_stop_row">
                 <th scope="row">
                     <label for="lap_bulk_photo_stop">Itinerary Stop</label>
                 </th>
@@ -1779,8 +1874,7 @@ function aussie_lap_photo_admin_instructions() {
 
         <p>
             Use this screen to manage photographs and videos associated with your trip.
-            Each entry can be linked to an itinerary stop so visitors can explore
-            the images and videos alongside your trip's progress.
+            Touring and Cruise photos can be linked to an itinerary stop, while Camping photos are associated directly with the Adventure.
         </p>
 
         <p>
@@ -1831,12 +1925,10 @@ function aussie_lap_photo_admin_instructions() {
         </p>
 
         <p>
-            Select an Adventure and a default itinerary stop, then choose
-            multiple photographs. Each photograph will be analysed before
-            you create its draft entry.
+            Select an Adventure, then choose multiple photographs. For Touring and Cruise Adventures, also select a default itinerary stop. Camping Adventures do not use itinerary stops. Each photograph will be analysed before you create its draft entry.
         </p>
 
-        <div class="notice notice-info inline">
+        <div class="lap-photo-admin-info">
             <p><strong>Photograph analysis and review</strong></p>
 
             <ul>
@@ -1858,8 +1950,7 @@ function aussie_lap_photo_admin_instructions() {
                 </li>
                 <li>
                     You can edit each photograph's title, capture date,
-                    primary location and individual itinerary stop
-                    before creating drafts.
+                    primary location and, for Touring and Cruise Adventures, an individual itinerary stop before creating drafts. Camping photos do not use itinerary stops.
                 </li>
             </ul>
 
@@ -1878,9 +1969,7 @@ function aussie_lap_photo_admin_instructions() {
             </p>
 
             <p>
-                <strong>Remember:</strong> Every Trip Photo entry must be
-                assigned to an itinerary stop. An entry should contain
-                either a photograph or a video, not both.
+                <strong>Remember:</strong> Touring and Cruise Trip Photo entries must be assigned to an itinerary stop. Camping photos are associated directly with the Adventure. An entry should contain either a photograph or a video, not both.
             </p>
 
             <p>
@@ -1889,7 +1978,7 @@ function aussie_lap_photo_admin_instructions() {
                 add descriptions and Trip Notes, and publish it when ready.
             </p>
         </div>
-    </div>
+</div>
     <?php
 }
 add_action('admin_notices', 'aussie_lap_photo_admin_instructions');

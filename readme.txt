@@ -1,7 +1,7 @@
 === Noiesmo Adventure Manager ===
 Contributors: noiesmo
 Tags: trips, travel, itinerary, adventure, maps
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 Tested up to: 7.2
 Donate link: https://paypal.me/MichaelNoiesen
 License: GPLv2 or later
@@ -155,6 +155,14 @@ Leaflet 1.9.4, Leaflet.markercluster 1.5.3 and Leaflet-GPX are bundled locally w
 Leaflet is distributed under the BSD 2-Clause licence. Leaflet.markercluster is distributed under the MIT licence. Leaflet-GPX includes its original BSD-style licence and copyright notice. Licence notices are included in the plugin's assets/vendor directories.
 
 == Changelog ==
+
+= 1.0.3 =
+* Added Camping Adventures with Overnight Trips, Weekend Getaways and Short Camping Adventures.
+* Added dedicated Camping Adventure pages with campground details and photo albums.
+* Added Camping-specific photo importing without itinerary stop requirements.
+* Added capture-date grouping and location display for Camping photographs.
+* Improved Touring photo gallery titles using clean location names.
+* Preserved existing Touring and Cruise functionality.
 
 = 1.0.2 =
 * Rebranded the plugin as Noiesmo Adventure Manager.
