@@ -6377,7 +6377,7 @@ function noiesmo_adventure_manager_stop_admin_instructions() {
 			</li>
 			<li>
 				<strong>Petrol Stop Distance:</strong> Enter the distance
-				in <?php echo esc_html( $distance_unit ); ?> to the fuel stop.
+				in the distance units configured for the assigned Adventure.
 			</li>
 			<li>
 				<strong>Accommodation Type:</strong> Enter the type of
