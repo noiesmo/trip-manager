@@ -8,43 +8,43 @@ body:has(.camping-adventure) .nv-page-title,
 body:has(.camping-adventure) .entry-header .entry-title,
 body:has(.camping-adventure) .wp-block-post-title,
 body:has(.camping-adventure) .page-header .page-title {
-    display: none !important;
+	display: none !important;
 }
 
 /* Camping photo dates and locations. */
 .camping-adventure .camping-photo-date {
-    margin: 0 0 3px;
-    font-weight: 600;
+	margin: 0 0 3px;
+	font-weight: 600;
 }
 
 .camping-adventure .camping-photo-location {
-    margin: 0 0 6px;
-    font-size: 0.95em;
+	margin: 0 0 6px;
+	font-size: 0.95em;
 }
 
 .camping-adventure .lap-photo-title {
-    margin-top: 0;
+	margin-top: 0;
 }
 
 /* Camping photo album: one heading for each capture date. */
 .camping-adventure .camping-photo-date-heading {
-    grid-column: 1 / -1;
-    width: 100%;
-    margin: 1.5em 0 0.25em;
+	grid-column: 1 / -1;
+	width: 100%;
+	margin: 1.5em 0 0.25em;
 }
 
 /* Camping featured photograph. */
 .camping-adventure .camping-featured-image {
-    display: block;
-    width: 100%;
-    max-height: 480px;
-    object-fit: cover;
-    object-position: center;
-    margin: 20px auto;
+	display: block;
+	width: 100%;
+	max-height: 480px;
+	object-fit: cover;
+	object-position: center;
+	margin: 20px auto;
 }
 
 @media (max-width: 767px) {
-    .camping-adventure .camping-featured-image {
-        max-height: 260px;
-    }
+	.camping-adventure .camping-featured-image {
+		max-height: 260px;
+	}
 }

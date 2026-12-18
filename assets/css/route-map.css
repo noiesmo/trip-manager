@@ -2,180 +2,180 @@
 
 /* Individual POI and delay markers */
 .aussie-lap-poi-icon {
-    background: transparent;
-    border: none;
+	background: transparent;
+	border: none;
 }
 
 .aussie-lap-delay-icon {
-    background: transparent;
-    border: none;
+	background: transparent;
+	border: none;
 }
 
 .aussie-lap-delay-dot {
-    display: block;
-    width: 18px;
-    height: 18px;
-    margin: 2px;
-    border: 2px solid #ffffff;
-    border-radius: 50%;
-    background: #dc2626;
-    box-shadow: 0 1px 5px rgba(0,0,0,0.7);
+	display: block;
+	width: 18px;
+	height: 18px;
+	margin: 2px;
+	border: 2px solid #ffffff;
+	border-radius: 50%;
+	background: #dc2626;
+	box-shadow: 0 1px 5px rgba(0,0,0,0.7);
 }
 
 .aussie-lap-poi-dot {
-    display: block;
-    width: 16px;
-    height: 16px;
-    margin: 3px;
-    border: 2px solid #ffffff;
-    border-radius: 50%;
-    background: #f28c28;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.6);
+	display: block;
+	width: 16px;
+	height: 16px;
+	margin: 3px;
+	border: 2px solid #ffffff;
+	border-radius: 50%;
+	background: #f28c28;
+	box-shadow: 0 1px 4px rgba(0,0,0,0.6);
 }
 
 /* Numbered marker clusters */
 .marker-cluster-small,
 .marker-cluster-medium,
 .marker-cluster-large {
-    background-color: rgba(242,140,40,0.25);
+	background-color: rgba(242,140,40,0.25);
 }
 
 .marker-cluster-small div,
 .marker-cluster-medium div,
 .marker-cluster-large div {
-    background-color: #f28c28;
-    color: #ffffff;
-    font-weight: bold;
+	background-color: #f28c28;
+	color: #ffffff;
+	font-weight: bold;
 }
 
 /* Map layout */
 .aussie-lap-route-map {
-    width: 100%;
-    height: 560px;
-    min-height: 360px;
-    border: 1px solid #cccccc;
-    border-radius: 8px;
-    z-index: 1;
+	width: 100%;
+	height: 560px;
+	min-height: 360px;
+	border: 1px solid #cccccc;
+	border-radius: 8px;
+	z-index: 1;
 }
 
 .aussie-lap-map-note {
-    font-size: 0.9em;
-    margin-top: 10px;
+	font-size: 0.9em;
+	margin-top: 10px;
 }
 
 .aussie-lap-map-popup {
-    min-width: 180px;
+	min-width: 180px;
 }
 
 .aussie-lap-map-popup-day {
-    padding: 7px 0;
+	padding: 7px 0;
 }
 
 /* Delay information inside map popups */
 .aussie-lap-map-delay {
-    background: #fff0f0;
-    color: #991b1b;
-    border-left: 4px solid #dc2626;
-    padding: 9px 11px;
-    margin: 8px 0;
-    border-radius: 4px;
-    font-size: 0.9em;
+	background: #fff0f0;
+	color: #991b1b;
+	border-left: 4px solid #dc2626;
+	padding: 9px 11px;
+	margin: 8px 0;
+	border-radius: 4px;
+	font-size: 0.9em;
 }
 
 .aussie-lap-map-delay strong {
-    display: block;
-    color: #b91c1c;
-    margin-bottom: 5px;
+	display: block;
+	color: #b91c1c;
+	margin-bottom: 5px;
 }
 
 .aussie-lap-map-popup-day + .aussie-lap-map-popup-day {
-    border-top: 1px solid #cccccc;
+	border-top: 1px solid #cccccc;
 }
 
 /* Responsive map height */
 @media (max-width: 600px) {
-    .aussie-lap-route-map {
-        height: 420px;
-    }
+	.aussie-lap-route-map {
+		height: 420px;
+	}
 }
 
 /* =========================================================
-   GPX Tracks & Activities
-   ========================================================= */
+	GPX Tracks & Activities
+	========================================================= */
 
 .aussie-lap-gpx-activity-list {
-    margin: 24px 0;
-    padding: 20px;
-    border: 1px solid #d9e1e8;
-    border-radius: 10px;
-    background: #fff;
+	margin: 24px 0;
+	padding: 20px;
+	border: 1px solid #d9e1e8;
+	border-radius: 10px;
+	background: #fff;
 }
 
 .aussie-lap-gpx-activity-list[hidden] {
-    display: none;
+	display: none;
 }
 
 .aussie-lap-gpx-activity-list h2 {
-    margin: 0 0 16px;
+	margin: 0 0 16px;
 }
 
 .aussie-lap-gpx-activity-items {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 14px;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+	gap: 14px;
 }
 
 .aussie-lap-gpx-activity-card {
-    padding: 15px;
-    border: 1px solid #e0e6eb;
-    border-radius: 8px;
-    background: #f8fafb;
+	padding: 15px;
+	border: 1px solid #e0e6eb;
+	border-radius: 8px;
+	background: #f8fafb;
 }
 
 .aussie-lap-gpx-activity-card h3 {
-    margin: 0 0 6px;
-    font-size: 1.05rem;
+	margin: 0 0 6px;
+	font-size: 1.05rem;
 }
 
 .aussie-lap-gpx-activity-card p {
-    margin: 5px 0;
-    font-size: 0.9rem;
+	margin: 5px 0;
+	font-size: 0.9rem;
 }
 
 .aussie-lap-gpx-activity-card button,
 .aussie-lap-gpx-view-button {
-    display: inline-block;
-    margin-top: 10px;
-    padding: 8px 14px;
-    border: 0;
-    border-radius: 5px;
-    background: #2471a3;
-    color: #fff;
-    font: inherit;
-    font-size: 0.9rem;
-    cursor: pointer;
+	display: inline-block;
+	margin-top: 10px;
+	padding: 8px 14px;
+	border: 0;
+	border-radius: 5px;
+	background: #2471a3;
+	color: #fff;
+	font: inherit;
+	font-size: 0.9rem;
+	cursor: pointer;
 }
 
 .aussie-lap-gpx-activity-card button:hover,
 .aussie-lap-gpx-view-button:hover {
-    background: #18577f;
-    color: #fff;
+	background: #18577f;
+	color: #fff;
 }
 
 .aussie-lap-gpx-activity-card button:focus-visible,
 .aussie-lap-gpx-view-button:focus-visible {
-    outline: 3px solid #f39c12;
-    outline-offset: 3px;
+	outline: 3px solid #f39c12;
+	outline-offset: 3px;
 }
 
 
 
 @media (max-width: 600px) {
-    .aussie-lap-gpx-activity-list {
-        padding: 14px;
-    }
+	.aussie-lap-gpx-activity-list {
+		padding: 14px;
+	}
 
-    .aussie-lap-gpx-activity-items {
-        grid-template-columns: 1fr;
-    }
+	.aussie-lap-gpx-activity-items {
+		grid-template-columns: 1fr;
+	}
 }

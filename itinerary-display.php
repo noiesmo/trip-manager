@@ -1,379 +1,394 @@
 <?php
-if (!defined('ABSPATH')) {
-    exit;
+/**
+ * Render the Adventure itinerary shortcode.
+ *
+ * @package NoiesmoAdventureManager
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
-add_shortcode('aussie_lap_itinerary', function ($atts = array()) {
+add_shortcode(
+	'aussie_lap_itinerary',
+	function ( $atts = array() ) {
 
-    $atts = shortcode_atts(
-        array(
-            'adventure' => '',
-            'accordion' => 'false',
-        ),
-        $atts,
-        'aussie_lap_itinerary'
-    );
+		$atts = shortcode_atts(
+			array(
+				'adventure' => '',
+				'accordion' => 'false',
+			),
+			$atts,
+			'aussie_lap_itinerary'
+		);
 
-    // Enable day accordions only when explicitly requested.
-    $accordion = filter_var($atts['accordion'], FILTER_VALIDATE_BOOLEAN);
+		// Enable day accordions only when explicitly requested.
+		$accordion = filter_var( $atts['accordion'], FILTER_VALIDATE_BOOLEAN );
 
-    // Resolve the selected Adventure.
-    $adventure_id = function_exists('aussie_lap_get_adventure_id')
-        ? aussie_lap_get_adventure_id($atts['adventure'])
-        : 0;
+		// Resolve the selected Adventure.
+		$adventure_id = function_exists( 'noiesmo_adventure_manager_get_adventure_id' )
+		? noiesmo_adventure_manager_get_adventure_id( $atts['adventure'] )
+		: 0;
 
-    // Never display unfiltered content.
-    if (!$adventure_id) {
-        return '<p>Please select a valid Adventure for this itinerary.</p>';
-    }
+		// Never display unfiltered content.
+		if ( ! $adventure_id ) {
+			return '<p>Please select a valid Adventure for this itinerary.</p>';
+		}
 
-    // Retrieve only itinerary stops belonging to this Adventure.
+		// Retrieve only itinerary stops belonging to this Adventure.
 
-    $stops = get_posts(array(
-        'post_type'      => 'lap_stop',
-        'post_status'    => 'publish',
-        'posts_per_page' => -1,
-        'meta_query'     => array(
-            array(
-                'key'     => '_lap_adventure_id',
-                'value'   => $adventure_id,
-                'compare' => '=',
-                'type'    => 'NUMERIC',
-            ),
-        ),
-    ));
+		$stops = get_posts(
+			array(
+				'post_type'      => 'lap_stop',
+				'post_status'    => 'publish',
+				'posts_per_page' => -1,
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Required metadata filtering for the relevant records.
+				'meta_query'     => array(
+					array(
+						'key'     => '_lap_adventure_id',
+						'value'   => $adventure_id,
+						'compare' => '=',
+						'type'    => 'NUMERIC',
+					),
+				),
+			)
+		);
 
-    // Sort by the displayed day number, falling back to the original
-    // day number for itinerary stops created before rescheduling.
-    usort($stops, function ($a, $b) {
-        $day_a = get_post_meta($a->ID, '_lap_display_day_number', true);
-        $day_b = get_post_meta($b->ID, '_lap_display_day_number', true);
+		// Sort by the displayed day number, falling back to the original
+		// day number for itinerary stops created before rescheduling.
+		usort(
+			$stops,
+			function ( $a, $b ) {
+				$day_a = get_post_meta( $a->ID, '_lap_display_day_number', true );
+				$day_b = get_post_meta( $b->ID, '_lap_display_day_number', true );
 
-        if ($day_a === '') {
-            $day_a = get_post_meta($a->ID, '_lap_day_number', true);
-        }
+				if ( '' === $day_a ) {
+					$day_a = get_post_meta( $a->ID, '_lap_day_number', true );
+				}
 
-        if ($day_b === '') {
-            $day_b = get_post_meta($b->ID, '_lap_day_number', true);
-        }
+				if ( '' === $day_b ) {
+					$day_b = get_post_meta( $b->ID, '_lap_day_number', true );
+				}
 
-        $comparison = (int) $day_a <=> (int) $day_b;
+				$comparison = (int) $day_a <=> (int) $day_b;
 
-        return $comparison !== 0
-            ? $comparison
-            : ($a->ID <=> $b->ID);
-    });
+				return 0 !== $comparison
+				? $comparison
+				: ( $a->ID <=> $b->ID );
+			}
+		);
 
-    if (!$stops) {
-        return '<p>The itinerary is currently unavailable.</p>';
-    }
+		if ( ! $stops ) {
+			return '<p>The itinerary is currently unavailable.</p>';
+		}
 
-    ob_start();
-    ?>
-
-
-    <?php
-    $trip_details = function_exists('aussie_lap_get_trip_details')
-        ? aussie_lap_get_trip_details($adventure_id)
-        : array();
-
-    $distance_unit = in_array(
-        $trip_details['distance_unit'] ?? 'km',
-        array('km', 'mi'),
-        true
-    ) ? $trip_details['distance_unit'] : 'km';
-
-    $accommodation_currency = preg_match(
-        '/^[A-Z]{3}$/',
-        $trip_details['accommodation_currency'] ?? ''
-    ) ? $trip_details['accommodation_currency'] : 'AUD';
-
-    ?>
-
-    <div class="lap-itinerary">
+		ob_start();
+		?>
 
 
-    <?php
-    $current_location = '';
+		<?php
+		$trip_details = function_exists( 'noiesmo_adventure_manager_get_trip_details' )
+		? noiesmo_adventure_manager_get_trip_details( $adventure_id )
+		: array();
 
-    foreach ($stops as $stop):
+		$distance_unit = in_array(
+			$trip_details['distance_unit'] ?? 'km',
+			array( 'km', 'mi' ),
+			true
+		) ? $trip_details['distance_unit'] : 'km';
 
-        $id = $stop->ID;
+		$accommodation_currency = preg_match(
+			'/^[A-Z]{3}$/',
+			$trip_details['accommodation_currency'] ?? ''
+		) ? $trip_details['accommodation_currency'] : 'AUD';
 
-        $get = function ($key) use ($id) {
-            return get_post_meta($id, '_lap_' . $key, true);
-        };
+		?>
 
-        $day = get_post_meta($id, '_lap_display_day_number', true);
-        if ($day === '') {
-            $day = $get('day_number');
-        }
-        $change_note = $get('itinerary_change_note');
-        $date        = $get('date');
-        $start       = $get('start');
-        $destination = $get('destination');
-        $distance    = $get('distance');
-        $day_type    = $get('day_type');
+	<div class="lap-itinerary">
 
-        // Preserve compatibility with entries created before Day Type existed.
-        $allowed_day_types = array(
-            'Travel Day',
-            'Rest Day',
-            'At Sea',
-            'Port Day',
-            'Activity Day'
-        );
 
-        if (!in_array($day_type, $allowed_day_types, true)) {
-            $legacy_non_travel = get_post_meta(
-                $id,
-                '_lap_non_travel_day',
-                true
-            );
-            $day_type = ($legacy_non_travel === '1')
-                ? 'Rest Day'
-                : 'Travel Day';
-        }
+		<?php
+		$current_location = '';
 
-        $rest = ($day_type === 'Rest Day');
-        $non_travel = in_array(
-            $day_type,
-            array('Rest Day', 'At Sea'),
-            true
-        );
-	$google_link = $get('google_link');
+		foreach ( $stops as $stop ) :
 
-        // Carry the last arrival location forward on rest days.
-        if ($destination !== '') {
-            if ($day_type !== 'At Sea') {
-                $current_location = $destination;
-            }
-        } elseif ($rest) {
-            $destination = $current_location;
-        } elseif ($day_type === 'At Sea') {
-            $destination = 'At Sea';
-        }
-        $route       = $get('route_deviations');
-        $notes       = $get('travel_notes');
-        $fuel        = $get('fuel_stops');
-        $petrol      = $get('petrol_stop');
-        $fuel_distance = $get('petrol_distance');
+			$id = $stop->ID;
 
-        $accommodation = $get('accommodation');
-        $accommodation_type = $get('accommodation_type');
-        $private = (
-            strtolower(trim($accommodation_type)) === 'private' ||
-            stripos($accommodation, 'private accommodation') !== false
-        );
+			$get = function ( $key ) use ( $id ) {
+				return get_post_meta( $id, '_lap_' . $key, true );
+			};
 
-        $cost = $get('accommodation_cost');
+			$day = get_post_meta( $id, '_lap_display_day_number', true );
+			if ( '' === $day ) {
+				$day = $get( 'day_number' );
+			}
+			$change_note = $get( 'itinerary_change_note' );
+			$date        = $get( 'date' );
+			$start       = $get( 'start' );
+			$destination = $get( 'destination' );
+			$distance    = $get( 'distance' );
+			$day_type    = $get( 'day_type' );
 
-        $date_display = $date
-            ? date_i18n('j F Y', strtotime($date))
-            : '';
+			// Preserve compatibility with entries created before Day Type existed.
+			$allowed_day_types = array(
+				'Travel Day',
+				'Rest Day',
+				'At Sea',
+				'Port Day',
+				'Activity Day',
+			);
 
-    ?>
-	<?php if ($accordion): ?>
-        <details class="lap-day lap-day-accordion">
-            <summary class="lap-day-header">
-                <h3>
-                    Day <?php echo esc_html($day); ?> –
-                    <?php echo esc_html($destination); ?>
-                </h3>
-                <?php if ($date_display): ?>
-                    <span><?php echo esc_html($date_display); ?></span>
-                <?php endif; ?>
-            </summary>
+			if ( ! in_array( $day_type, $allowed_day_types, true ) ) {
+				$legacy_non_travel = get_post_meta(
+					$id,
+					'_lap_non_travel_day',
+					true
+				);
+				$day_type          = ( '1' === $legacy_non_travel )
+					? 'Rest Day'
+					: 'Travel Day';
+			}
 
-            <?php if ($change_note): ?>
-            <div class="lap-delay-notice">
-                <strong>TRIP DELAY – DAY <?php echo esc_html($day); ?></strong>
-                <p><?php echo esc_html($change_note); ?></p>
-            </div>
-            <?php endif; ?>
+			$rest        = ( 'Rest Day' === $day_type );
+			$non_travel  = in_array(
+				$day_type,
+				array( 'Rest Day', 'At Sea' ),
+				true
+			);
+			$google_link = $get( 'google_link' );
 
-        <?php else: ?>
+			// Carry the last arrival location forward on rest days.
+			if ( '' !== $destination ) {
+				if ( 'At Sea' !== $day_type ) {
+					$current_location = $destination;
+				}
+			} elseif ( $rest ) {
+				$destination = $current_location;
+			} elseif ( 'At Sea' === $day_type ) {
+				$destination = 'At Sea';
+			}
+			$route         = $get( 'route_deviations' );
+			$notes         = $get( 'travel_notes' );
+			$fuel          = $get( 'fuel_stops' );
+			$petrol        = $get( 'petrol_stop' );
+			$fuel_distance = $get( 'petrol_distance' );
 
-            <article class="lap-day">
-                <div class="lap-day-header">
-                    <h3>
-                        Day <?php echo esc_html($day); ?> –
-                        <?php echo esc_html($destination); ?>
-                    </h3>
-                    <?php if ($date_display): ?>
-                        <span><?php echo esc_html($date_display); ?></span>
-                    <?php endif; ?>
-                </div>
+			$accommodation      = $get( 'accommodation' );
+			$accommodation_type = $get( 'accommodation_type' );
+			$private            = (
+			strtolower( trim( $accommodation_type ) ) === 'private' ||
+			stripos( $accommodation, 'private accommodation' ) !== false
+			);
 
-                <?php if ($change_note): ?>
-                <div class="lap-delay-notice">
-                    <strong>TRIP DELAY – DAY <?php echo esc_html($day); ?></strong>
-                    <p><?php echo esc_html($change_note); ?></p>
-                </div>
-                <?php endif; ?>
+			$cost = $get( 'accommodation_cost' );
 
-        <?php endif; ?>
+			$date_display = $date
+				? date_i18n( 'j F Y', strtotime( $date ) )
+				: '';
 
-            <div class="lap-day-body">
+			?>
+			<?php if ( $accordion ) : ?>
+		<details class="lap-day lap-day-accordion">
+			<summary class="lap-day-header">
+				<h3>
+					Day <?php echo esc_html( $day ); ?> –
+					<?php echo esc_html( $destination ); ?>
+				</h3>
+				<?php if ( $date_display ) : ?>
+					<span><?php echo esc_html( $date_display ); ?></span>
+				<?php endif; ?>
+			</summary>
 
-<?php
-$day_type_labels = array(
-    'Travel Day'   => 'Travel Day',
-    'Rest Day'     => 'Rest Day – No Planned Travel',
-    'At Sea'       => 'At Sea – Cruise Ship Day',
-    'Port Day'     => 'Port Day – Shore Visit',
-    'Activity Day' => 'Activity Day'
-);
-?>
+				<?php if ( $change_note ) : ?>
+			<div class="lap-delay-notice">
+				<strong>TRIP DELAY – DAY <?php echo esc_html( $day ); ?></strong>
+				<p><?php echo esc_html( $change_note ); ?></p>
+			</div>
+			<?php endif; ?>
+
+		<?php else : ?>
+
+			<article class="lap-day">
+				<div class="lap-day-header">
+					<h3>
+						Day <?php echo esc_html( $day ); ?> –
+						<?php echo esc_html( $destination ); ?>
+					</h3>
+					<?php if ( $date_display ) : ?>
+						<span><?php echo esc_html( $date_display ); ?></span>
+					<?php endif; ?>
+				</div>
+
+				<?php if ( $change_note ) : ?>
+				<div class="lap-delay-notice">
+					<strong>TRIP DELAY – DAY <?php echo esc_html( $day ); ?></strong>
+					<p><?php echo esc_html( $change_note ); ?></p>
+				</div>
+				<?php endif; ?>
+
+		<?php endif; ?>
+
+			<div class="lap-day-body">
+
+			<?php
+			$day_type_labels = array(
+				'Travel Day'   => 'Travel Day',
+				'Rest Day'     => 'Rest Day – No Planned Travel',
+				'At Sea'       => 'At Sea – Cruise Ship Day',
+				'Port Day'     => 'Port Day – Shore Visit',
+				'Activity Day' => 'Activity Day',
+			);
+			?>
 
 <span class="lap-rest-badge">
-    <?php echo esc_html($day_type_labels[$day_type]); ?>
+			<?php echo esc_html( $day_type_labels[ $day_type ] ); ?>
 </span>
 
-<?php if (!$non_travel): ?>
+			<?php if ( ! $non_travel ) : ?>
 
-    <p>
-        <span class="lap-day-label">Route:</span>
-        <?php echo esc_html($start); ?>
-        &rarr;
-        <?php echo esc_html($destination); ?>
-    </p>
+	<p>
+		<span class="lap-day-label">Route:</span>
+				<?php echo esc_html( $start ); ?>
+		&rarr;
+				<?php echo esc_html( $destination ); ?>
+	</p>
 
-    <?php if ($google_link && esc_url($google_link)): ?>
-        <p>
-            <a class="lap-google-route"
-               href="<?php echo esc_url($google_link); ?>"
-               target="_blank"
-               rel="noopener noreferrer">
-                📍 View Route in Google Maps
-            </a>
-        </p>
-    <?php endif; ?>
+				<?php if ( $google_link && esc_url( $google_link ) ) : ?>
+		<p>
+			<a class="lap-google-route"
+				href="<?php echo esc_url( $google_link ); ?>"
+				target="_blank"
+				rel="noopener noreferrer">
+				📍 View Route in Google Maps
+			</a>
+		</p>
+	<?php endif; ?>
 
-    <?php if ($distance !== ''): ?>
-        <p>
-            <span class="lap-day-label">Distance:</span>
-            <?php echo esc_html($distance); ?> <?php echo esc_html($distance_unit); ?>
-        </p>
-    <?php endif; ?>
+				<?php if ( '' !== $distance ) : ?>
+		<p>
+			<span class="lap-day-label">Distance:</span>
+					<?php echo esc_html( $distance ); ?> <?php echo esc_html( $distance_unit ); ?>
+		</p>
+	<?php endif; ?>
 
-<?php endif; ?>
+	<?php endif; ?>
 
-             <?php if ($route): ?>
-                    <p>
-                        <span class="lap-day-label">Route Notes:</span>
-                        <?php echo esc_html($route); ?>
-                    </p>
-                <?php endif; ?>
+			<?php if ( $route ) : ?>
+					<p>
+						<span class="lap-day-label">Route Notes:</span>
+						<?php echo esc_html( $route ); ?>
+					</p>
+				<?php endif; ?>
 
-                <?php if ($notes): ?>
-                    <p><?php echo esc_html($notes); ?></p>
-                <?php endif; ?>
+				<?php if ( $notes ) : ?>
+					<p><?php echo esc_html( $notes ); ?></p>
+				<?php endif; ?>
 
-                <?php if ($fuel || $petrol): ?>
-                    <p>
-                        <span class="lap-day-label">Fuel:</span>
-                        <?php echo esc_html($fuel ?: $petrol); ?>
-                        <?php if ($fuel_distance !== ''): ?>
-                            (<?php echo esc_html($fuel_distance); ?> <?php echo esc_html($distance_unit); ?>)
-                        <?php endif; ?>
-                    </p>
-                <?php endif; ?>
+				<?php if ( $fuel || $petrol ) : ?>
+					<p>
+						<span class="lap-day-label">Fuel:</span>
+						<?php echo esc_html( $fuel ? $fuel : $petrol ); ?>
+						<?php if ( '' !== $fuel_distance ) : ?>
+							(<?php echo esc_html( $fuel_distance ); ?> <?php echo esc_html( $distance_unit ); ?>)
+						<?php endif; ?>
+					</p>
+				<?php endif; ?>
 
-                <?php if ($accommodation): ?>
+				<?php if ( $accommodation ) : ?>
 
-                    <p>
-                        <span class="lap-day-label">Overnight Accommodation:</span>
-                        <?php echo esc_html($accommodation); ?>
-                        <?php if ($accommodation_type && !$private): ?>
-                            – <?php echo esc_html($accommodation_type); ?>
-                        <?php endif; ?>
-                    </p>
+					<p>
+						<span class="lap-day-label">Overnight Accommodation:</span>
+						<?php echo esc_html( $accommodation ); ?>
+						<?php if ( $accommodation_type && ! $private ) : ?>
+							– <?php echo esc_html( $accommodation_type ); ?>
+						<?php endif; ?>
+					</p>
 
-                    <?php if (!$private): ?>
+					<?php if ( ! $private ) : ?>
 
-                        <?php if ($cost !== ''): ?>
-                            <p>
-                                <span class="lap-day-label">Estimated cost:</span>
-                                <?php echo esc_html($accommodation_currency); ?> <?php echo esc_html(number_format((float)$cost, 2)); ?>
-                            </p>
-                        <?php endif; ?>
+						<?php if ( '' !== $cost ) : ?>
+							<p>
+								<span class="lap-day-label">Estimated cost:</span>
+								<?php echo esc_html( $accommodation_currency ); ?> <?php echo esc_html( number_format( (float) $cost, 2 ) ); ?>
+							</p>
+						<?php endif; ?>
 
-                        <?php
-                        $website = $get('accommodation_website');
-                        $booking = $get('accommodation_booking');
-                        ?>
+						<?php
+						$website = $get( 'accommodation_website' );
+						$booking = $get( 'accommodation_booking' );
+						?>
 
-                        <?php if ($website && esc_url($website)): ?>
-                            <p>
-                                <a href="<?php echo esc_url($website); ?>"
-                                   target="_blank" rel="noopener noreferrer">
-                                    Accommodation website
-                                </a>
-                            </p>
-                        <?php endif; ?>
+						<?php if ( $website && esc_url( $website ) ) : ?>
+							<p>
+								<a href="<?php echo esc_url( $website ); ?>"
+									target="_blank" rel="noopener noreferrer">
+									Accommodation website
+								</a>
+							</p>
+						<?php endif; ?>
 
-                        <?php if ($booking && esc_url($booking)): ?>
-                            <p>
-                                <a href="<?php echo esc_url($booking); ?>"
-                                   target="_blank" rel="noopener noreferrer">
-                                    Booking information
-                                </a>
-                            </p>
-                        <?php endif; ?>
+						<?php if ( $booking && esc_url( $booking ) ) : ?>
+							<p>
+								<a href="<?php echo esc_url( $booking ); ?>"
+									target="_blank" rel="noopener noreferrer">
+									Booking information
+								</a>
+							</p>
+						<?php endif; ?>
 
-                    <?php endif; ?>
+					<?php endif; ?>
 
-                <?php endif; ?>
+				<?php endif; ?>
 
 
 
-                <?php
-                // Display GPX activities attached to this itinerary day.
-                if (
-                    !empty($trip_details['enable_gpx_tracks']) &&
-                    function_exists('aussie_lap_sanitize_gpx_attachment_ids')
-                ):
-                    $stop_gpx_ids = aussie_lap_sanitize_gpx_attachment_ids(
-                        get_post_meta($id, '_aussie_lap_stop_gpx_ids', true)
-                    );
-                ?>
+					<?php
+					// Display GPX activities attached to this itinerary day.
+					if (
+					! empty( $trip_details['enable_gpx_tracks'] ) &&
+					function_exists( 'noiesmo_adventure_manager_sanitize_gpx_attachment_ids' )
+					) :
+						$stop_gpx_ids = noiesmo_adventure_manager_sanitize_gpx_attachment_ids(
+							get_post_meta( $id, '_aussie_lap_stop_gpx_ids', true )
+						);
+						?>
 
-                    <?php if (!empty($stop_gpx_ids)): ?>
-                        <div class="lap-day-gpx-activities">
-                            <h4>Tracks &amp; Activities</h4>
+						<?php if ( ! empty( $stop_gpx_ids ) ) : ?>
+						<div class="lap-day-gpx-activities">
+							<h4>Tracks &amp; Activities</h4>
 
-                            <?php foreach ($stop_gpx_ids as $gpx_id): ?>
-                                <?php
-                                $gpx_title = get_the_title($gpx_id);
-                                $gpx_key = sanitize_key('stop-' . $id . '-' . $gpx_id);
-                                ?>
-                                <p>
-                                    <button
-                                        type="button"
-                                        class="aussie-lap-gpx-view-button"
-                                        data-gpx-track-key="<?php echo esc_attr($gpx_key); ?>">
-                                        View <?php echo esc_html($gpx_title ?: 'GPX Activity'); ?> on Map
-                                    </button>
-                                </p>
-                            <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
+							<?php foreach ( $stop_gpx_ids as $gpx_id ) : ?>
+								<?php
+								$gpx_title = get_the_title( $gpx_id );
+								$gpx_key   = sanitize_key( 'stop-' . $id . '-' . $gpx_id );
+								?>
+								<p>
+									<button
+										type="button"
+										class="aussie-lap-gpx-view-button"
+										data-gpx-track-key="<?php echo esc_attr( $gpx_key ); ?>">
+										View <?php echo esc_html( $gpx_title ? $gpx_title : 'GPX Activity' ); ?> on Map
+									</button>
+								</p>
+							<?php endforeach; ?>
+						</div>
+					<?php endif; ?>
 
-                <?php endif; ?>
+					<?php endif; ?>
 
-            </div>
+			</div>
 
-        <?php if ($accordion): ?>
-        </details>
-        <?php else: ?>
-        </article>
-        <?php endif; ?>
+			<?php if ( $accordion ) : ?>
+		</details>
+		<?php else : ?>
+		</article>
+		<?php endif; ?>
 
-    <?php endforeach; ?>
+		<?php endforeach; ?>
 
-    </div>
+	</div>
 
-    <?php
-    return ob_get_clean();
-});
+		<?php
+		return ob_get_clean();
+	}
+);

@@ -1,537 +1,571 @@
 <?php
+/**
+ * Shared route map rendering and GPX track support.
+ *
+ * @package NoiesmoAdventureManager
+ */
 
-if (!defined('ABSPATH')) {
-    exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
 // Register shared Leaflet assets for all frontend map components.
-add_action('wp_enqueue_scripts', function () {
+add_action(
+	'wp_enqueue_scripts',
+	function () {
 
-    wp_register_style(
-        'aussie-lap-leaflet',
-        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet/leaflet.css',
-        array(),
-        '1.9.4'
-    );
+		wp_register_style(
+			'aussie-lap-leaflet',
+			plugin_dir_url( __FILE__ ) . 'assets/vendor/leaflet/leaflet.css',
+			array(),
+			'1.9.4'
+		);
 
-    wp_register_style(
-        'aussie-lap-markercluster',
-        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/MarkerCluster.css',
-        array('aussie-lap-leaflet'),
-        '1.5.3'
-    );
+		wp_register_style(
+			'aussie-lap-markercluster',
+			plugin_dir_url( __FILE__ ) . 'assets/vendor/leaflet.markercluster/MarkerCluster.css',
+			array( 'aussie-lap-leaflet' ),
+			'1.5.3'
+		);
 
-    wp_register_style(
-        'aussie-lap-markercluster-default',
-        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/MarkerCluster.Default.css',
-        array('aussie-lap-markercluster'),
-        '1.5.3'
-    );
+		wp_register_style(
+			'aussie-lap-markercluster-default',
+			plugin_dir_url( __FILE__ ) . 'assets/vendor/leaflet.markercluster/MarkerCluster.Default.css',
+			array( 'aussie-lap-markercluster' ),
+			'1.5.3'
+		);
 
-    wp_register_script(
-        'aussie-lap-leaflet',
-        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet/leaflet.js',
-        array(),
-        '1.9.4',
-        true
-    );
+		wp_register_script(
+			'aussie-lap-leaflet',
+			plugin_dir_url( __FILE__ ) . 'assets/vendor/leaflet/leaflet.js',
+			array(),
+			'1.9.4',
+			true
+		);
 
-    wp_register_script(
-        'aussie-lap-markercluster',
-        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet.markercluster/leaflet.markercluster.js',
-        array('aussie-lap-leaflet'),
-        '1.5.3',
-        true
-    );
+		wp_register_script(
+			'aussie-lap-markercluster',
+			plugin_dir_url( __FILE__ ) . 'assets/vendor/leaflet.markercluster/leaflet.markercluster.js',
+			array( 'aussie-lap-leaflet' ),
+			'1.5.3',
+			true
+		);
 
-    // Register GPX support separately; it is loaded only when tracks are enabled.
-    wp_register_script(
-        'aussie-lap-gpx',
-        plugin_dir_url(__FILE__) . 'assets/vendor/leaflet-gpx/gpx.js',
-        array('aussie-lap-leaflet'),
-        filemtime(plugin_dir_path(__FILE__) . 'assets/vendor/leaflet-gpx/gpx.js'),
-        true
-    );
-
-});
+		// Register GPX support separately; it is loaded only when tracks are enabled.
+		wp_register_script(
+			'aussie-lap-gpx',
+			plugin_dir_url( __FILE__ ) . 'assets/vendor/leaflet-gpx/gpx.js',
+			array( 'aussie-lap-leaflet' ),
+			filemtime( plugin_dir_path( __FILE__ ) . 'assets/vendor/leaflet-gpx/gpx.js' ),
+			true
+		);
+	}
+);
 /**
  * Public itinerary route map.
  * Displays only selected public itinerary information.
  */
 
-add_action('wp_enqueue_scripts', function () {
-
-    if (!is_singular()) {
-        return;
-    }
-
-    $page = get_queried_object();
-
-    if (!$page instanceof WP_Post) {
-        return;
-    }
-
-    // Detect either the standalone route map or the combined cruise overview.
-    if (
-        preg_match(
-            '/\[aussie_lap_route_map([^\]]*)\]/',
-            $page->post_content,
-            $shortcode_match
-        )
-    ) {
-
-        $shortcode_atts = shortcode_parse_atts($shortcode_match[1]);
-
-    } elseif (
-        preg_match(
-            '/\[aussie_lap_cruise_overview([^\]]*)\]/',
-            $page->post_content,
-            $shortcode_match
-        )
-    ) {
-
-        $shortcode_atts = shortcode_parse_atts($shortcode_match[1]);
-
-    } else {
-
-        return;
-    }
-
-    // Read the Adventure selected in the shortcode.
-    $adventure_id = function_exists('aussie_lap_get_adventure_id')
-        ? aussie_lap_get_adventure_id(
-            is_array($shortcode_atts)
-                ? ($shortcode_atts['adventure'] ?? '')
-                : ''
-        )
-        : 0;
-
-    // Do not load map data without a valid Adventure.
-    if (!$adventure_id) {
-        return;
-    }
-
-    $posts = get_posts(array(
-        'post_type' => 'lap_stop',
-        'post_status' => 'publish',
-        'numberposts' => -1,
-        'meta_key' => '_lap_day_number',
-        'orderby' => 'meta_value_num',
-        'order' => 'ASC',
-        'meta_query' => array(
-            array(
-                'key'     => '_lap_adventure_id',
-                'value'   => $adventure_id,
-                'compare' => '=',
-                'type'    => 'NUMERIC',
-            ),
-        )
-    ));
-
-    $trip_details = function_exists('aussie_lap_get_trip_details')
-        ? aussie_lap_get_trip_details($adventure_id)
-        : array();
-
-    $distance_unit = in_array(
-        $trip_details['distance_unit'] ?? 'km',
-        array('km', 'mi'),
-        true
-    ) ? ($trip_details['distance_unit'] ?? 'km') : 'km';
-
-    $route = array();
-
-// Add the optional Adventure starting location before Day 1.
-$starting_details = function_exists('aussie_lap_get_trip_details')
-    ? aussie_lap_get_trip_details($adventure_id)
-    : array();
-
-$starting_name = trim((string) ($starting_details['starting_location_name'] ?? ''));
-$starting_latitude = $starting_details['starting_location_latitude'] ?? '';
-$starting_longitude = $starting_details['starting_location_longitude'] ?? '';
-
-if (
-    $starting_name !== '' &&
-    is_numeric($starting_latitude) &&
-    is_numeric($starting_longitude) &&
-    $starting_latitude >= -90 &&
-    $starting_latitude <= 90 &&
-    $starting_longitude >= -180 &&
-    $starting_longitude <= 180
-) {
-    $route[] = array(
-        'day'           => 0,
-        'is_start'      => true,
-        'date'          => '',
-        'destination'   => $starting_name . ' (Starting Point)',
-        'accommodation' => '',
-        'distance'      => '',
-        'non_travel'    => false,
-        'lat'           => (float) $starting_latitude,
-        'lon'           => (float) $starting_longitude
-    );
-}
-
-    foreach ($posts as $stop) {
-
-        $latitude = get_post_meta($stop->ID, '_lap_latitude', true);
-        $longitude = get_post_meta($stop->ID, '_lap_longitude', true);
-
-        if (!is_numeric($latitude) || !is_numeric($longitude)) {
-            continue;
-        }
-
-        $date = get_post_meta($stop->ID, '_lap_date', true);
-        $original_day = get_post_meta(
-            $stop->ID,
-            '_lap_day_number',
-            true
-        );
-
-        $change_note = get_post_meta(
-            $stop->ID,
-            '_lap_itinerary_change_note',
-            true
-        );
-
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
-            $date = wp_date('d/m/Y', strtotime($date . ' 00:00:00'));
-        }
-
-        $display_day = get_post_meta(
-            $stop->ID,
-            '_lap_display_day_number',
-            true
-        );
-
-        if ($display_day === '') {
-            $display_day = get_post_meta(
-                $stop->ID,
-                '_lap_day_number',
-                true
-            );
-        }
-
-        $raw_accommodation = aussie_lap_decode_map_text(get_post_meta(
-            $stop->ID, '_lap_accommodation', true
-        ));
-        $raw_accommodation_type = aussie_lap_decode_map_text(get_post_meta(
-            $stop->ID, '_lap_accommodation_type', true
-        ));
-
-        $private = (
-            strtolower(trim($raw_accommodation_type)) === 'private' ||
-            stripos($raw_accommodation, 'private accommodation') !== false
-        );
-
-        $accommodation_display = $raw_accommodation;
-        if ($raw_accommodation !== '' && $raw_accommodation_type !== '' && !$private) {
-            $accommodation_display .= ' – ' . $raw_accommodation_type;
-        }
-
-        $route[] = array(
-            'day' => (int) $display_day,
-            'original_day' => (int) $original_day,
-            'delay_note' => aussie_lap_decode_map_text($change_note),
-            'date' => $date,
-            'destination' => aussie_lap_decode_map_text(get_post_meta(
-                $stop->ID, '_lap_destination', true
-            )),
-            'accommodation' => $accommodation_display,
-            'distance' => get_post_meta(
-                $stop->ID, '_lap_distance', true
-            ),
-            'non_travel' => get_post_meta(
-                $stop->ID, '_lap_non_travel_day', true
-            ) === '1',
-            'lat' => (float) $latitude,
-            'lon' => (float) $longitude
-        );
-    }
-
-// Retrieve cruise excursions linked to published itinerary stops.
-    $adventure_slug = get_post_field('post_name', $adventure_id);
-
-    // Use the saved Map Type, with legacy cruise-slug fallback.
-    $saved_map_type = $trip_details['map_type'] ?? '';
-
-    if (in_array($saved_map_type, array('road', 'cruise', 'standard'), true)) {
-        $map_type = $saved_map_type;
-    } else {
-        $map_type = in_array(
-            $adventure_slug,
-            array('mediterranean-cruise', 'pacific-cruise'),
-            true
-        ) ? 'cruise' : 'road';
-    }
-
-    $is_cruise = ($map_type === 'cruise');
-    $is_road_adventure = ($map_type === 'road');
-    $gpx_enabled = !empty($trip_details['enable_gpx_tracks']);
-
-    $valid_stop_ids = wp_list_pluck($posts, 'ID');
-    $poi_posts = array();
-
-    if ($is_cruise && !empty($valid_stop_ids)) {
-        $poi_posts = get_posts(array(
-            'post_type'      => 'lap_poi',
-            'post_status'    => 'publish',
-            'posts_per_page' => -1,
-            'orderby'        => 'title',
-            'order'          => 'ASC',
-            'meta_query'     => array(
-                'relation' => 'AND',
-                array(
-                    'key'     => '_lap_adventure_id',
-                    'value'   => $adventure_id,
-                    'compare' => '=',
-                    'type'    => 'NUMERIC',
-                ),
-                array(
-                    'key'     => '_lap_poi_stop_id',
-                    'value'   => $valid_stop_ids,
-                    'compare' => 'IN',
-                    'type'    => 'NUMERIC',
-                ),
-            ),
-        ));
-    }
-
-    $pois = array();
-
-    foreach ($poi_posts as $poi) {
-
-        $latitude = get_post_meta($poi->ID, '_lap_poi_latitude', true);
-        $longitude = get_post_meta($poi->ID, '_lap_poi_longitude', true);
-
-        if (!is_numeric($latitude) || !is_numeric($longitude)) {
-            continue;
-        }
-
-        $pois[] = array(
-            'title' => aussie_lap_decode_map_text($poi->post_title),
-            'category' => aussie_lap_decode_map_text(get_post_meta($poi->ID, '_lap_poi_category', true)),
-            'address' => aussie_lap_decode_map_text(get_post_meta($poi->ID, '_lap_poi_address', true)),
-            'google_link' => get_post_meta($poi->ID, '_lap_poi_google_link', true),
-            'access' => aussie_lap_decode_map_text(get_post_meta($poi->ID, '_lap_poi_access', true)),
-            'lat' => (float) $latitude,
-            'lon' => (float) $longitude
-        );
-    }
-
-
-    // Prepare unique GPX tracks separately from route and POI data.
-    $gpx_tracks = array();
-    $gpx_track_indexes = array();
-
-    if (
-        $gpx_enabled &&
-        function_exists('aussie_lap_is_valid_gpx_attachment')
-    ) {
-
-        $add_gpx_tracks = function (
-            $attachment_ids,
-            $source,
-            $label,
-            $source_id = 0,
-            $stop_id = 0,
-            $day = 0
-        ) use (&$gpx_tracks, &$gpx_track_indexes) {
-
-            if (!is_array($attachment_ids)) {
-                return;
-            }
-
-            $source_id = absint($source_id);
-            $stop_id   = absint($stop_id);
-            $day       = absint($day);
-
-            $source_priority = array(
-                'adventure' => 1,
-                'stop'      => 2,
-                'excursion' => 3,
-            );
-
-            foreach ($attachment_ids as $attachment_id) {
-
-                $attachment_id = absint($attachment_id);
-
-                if (
-                    !$attachment_id ||
-                    !aussie_lap_is_valid_gpx_attachment($attachment_id)
-                ) {
-                    continue;
-                }
-
-                $track_key = sanitize_key(
-                    $source . '-' . $source_id . '-' . $attachment_id
-                );
-
-                // Reuse an existing record if this file is assigned elsewhere.
-                if (isset($gpx_track_indexes[$attachment_id])) {
-
-                    $track_index = $gpx_track_indexes[$attachment_id];
-
-                    if (!in_array(
-                        $track_key,
-                        $gpx_tracks[$track_index]['aliases'],
-                        true
-                    )) {
-                        $gpx_tracks[$track_index]['aliases'][] = $track_key;
-                    }
-
-                    $existing_source = $gpx_tracks[$track_index]['source'];
-
-                    if (
-                        ($source_priority[$source] ?? 0) >
-                        ($source_priority[$existing_source] ?? 0)
-                    ) {
-                        $gpx_tracks[$track_index]['title'] = sanitize_text_field(
-                            $label ?: $gpx_tracks[$track_index]['filename']
-                        );
-                        $gpx_tracks[$track_index]['source'] = sanitize_text_field($source);
-                        $gpx_tracks[$track_index]['source_id'] = $source_id;
-                        $gpx_tracks[$track_index]['stop_id'] = $stop_id;
-                        $gpx_tracks[$track_index]['day'] = $day;
-                    }
-
-                    continue;
-                }
-
-                $file_path = get_attached_file($attachment_id);
-                $file_url = wp_get_attachment_url($attachment_id);
-
-                if (!$file_path || !$file_url) {
-                    continue;
-                }
-
-                $filename = basename($file_path);
-
-                $gpx_track_indexes[$attachment_id] = count($gpx_tracks);
-
-                $gpx_tracks[] = array(
-                    'key'        => $track_key,
-                    'aliases'    => array($track_key),
-                    'id'         => $attachment_id,
-                    'title'      => sanitize_text_field($label ?: $filename),
-                    'filename'   => sanitize_text_field($filename),
-                    'source'     => sanitize_text_field($source),
-                    'source_id'  => $source_id,
-                    'stop_id'    => $stop_id,
-                    'day'        => $day,
-                    'url'        => esc_url_raw($file_url),
-                );
-            }
-        };
-
-        // Whole-Adventure GPX tracks.
-        $add_gpx_tracks(
-            $trip_details['adventure_gpx_ids'] ?? array(),
-            'adventure',
-            'Adventure Track',
-            $adventure_id
-        );
-
-        // Activity tracks attached to itinerary stops.
-        foreach ($posts as $stop) {
-
-            $stop_gpx_ids = get_post_meta(
-                $stop->ID,
-                '_aussie_lap_stop_gpx_ids',
-                true
-            );
-
-            $stop_day = get_post_meta(
-                $stop->ID,
-                '_lap_display_day_number',
-                true
-            );
-
-            if ($stop_day === '') {
-                $stop_day = get_post_meta(
-                    $stop->ID,
-                    '_lap_day_number',
-                    true
-                );
-            }
-
-            $stop_title = get_post_meta(
-                $stop->ID,
-                '_lap_destination',
-                true
-            );
-
-            $stop_label = 'Day ' . absint($stop_day);
-
-            if ($stop_title !== '') {
-                $stop_label .= ' – ' . aussie_lap_decode_map_text($stop_title);
-            }
-
-            $add_gpx_tracks(
-                $stop_gpx_ids,
-                'stop',
-                $stop_label,
-                $stop->ID,
-                $stop->ID,
-                $stop_day
-            );
-        }
-
-        // Activity tracks attached to published cruise excursions.
-        foreach ($poi_posts as $poi) {
-
-            $poi_gpx_ids = get_post_meta(
-                $poi->ID,
-                '_aussie_lap_poi_gpx_ids',
-                true
-            );
-
-            $add_gpx_tracks(
-                $poi_gpx_ids,
-                'excursion',
-                aussie_lap_decode_map_text($poi->post_title),
-                $poi->ID,
-                absint(get_post_meta($poi->ID, '_lap_poi_stop_id', true))
-            );
-        }
-    }
-
-    wp_enqueue_style('aussie-lap-markercluster');
-
-
-    wp_enqueue_style('aussie-lap-markercluster-default');
-
-    // Load the custom route map stylesheet after Leaflet and MarkerCluster.
-    wp_enqueue_style(
-        'aussie-lap-route-map',
-        plugin_dir_url(__FILE__) . 'assets/css/route-map.css',
-        array('aussie-lap-markercluster-default'),
-        filemtime(plugin_dir_path(__FILE__) . 'assets/css/route-map.css')
-    );
-
-    wp_enqueue_script('aussie-lap-leaflet');
-
-    // Load GPX support after Leaflet when enabled.
-    if ($gpx_enabled) {
-        wp_enqueue_script('aussie-lap-gpx');
-    }
-
-    // Load marker clustering after Leaflet and GPX support.
-    wp_enqueue_script('aussie-lap-markercluster');
-
-    wp_localize_script(
-    'aussie-lap-leaflet',
-    'AussieLapRouteData',
-    array(
-        'stops' => $route,
-        'pois'  => $pois,
-        'distanceUnit' => $distance_unit,
-        'pacificCentered' => (stripos(get_the_title($adventure_id), 'Pacific') !== false),
-        'gpxEnabled' => $gpx_enabled,
-        'gpxTracks' => $gpx_enabled ? $gpx_tracks : array()
-    )
-);
-
-    $script = <<<'JS'
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+
+		if ( ! is_singular() ) {
+			return;
+		}
+
+		$page = get_queried_object();
+
+		if ( ! $page instanceof WP_Post ) {
+			return;
+		}
+
+		// Detect either the standalone route map or the combined cruise overview.
+		if (
+		preg_match(
+			'/\[aussie_lap_route_map([^\]]*)\]/',
+			$page->post_content,
+			$shortcode_match
+		)
+		) {
+
+			$shortcode_atts = shortcode_parse_atts( $shortcode_match[1] );
+
+		} elseif (
+		preg_match(
+			'/\[aussie_lap_cruise_overview([^\]]*)\]/',
+			$page->post_content,
+			$shortcode_match
+		)
+		) {
+
+			$shortcode_atts = shortcode_parse_atts( $shortcode_match[1] );
+
+		} else {
+
+			return;
+		}
+
+		// Read the Adventure selected in the shortcode.
+		$adventure_id = function_exists( 'noiesmo_adventure_manager_get_adventure_id' )
+		? noiesmo_adventure_manager_get_adventure_id(
+			is_array( $shortcode_atts )
+				? ( $shortcode_atts['adventure'] ?? '' )
+				: ''
+		)
+		: 0;
+
+		// Do not load map data without a valid Adventure.
+		if ( ! $adventure_id ) {
+			return;
+		}
+
+		$posts = get_posts(
+			array(
+				'post_type'   => 'lap_stop',
+				'post_status' => 'publish',
+				'numberposts' => -1,
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Required metadata-based ordering for the displayed records.
+				'meta_key'    => '_lap_day_number',
+				'orderby'     => 'meta_value_num',
+				'order'       => 'ASC',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Required metadata filtering for the relevant records.
+				'meta_query'  => array(
+					array(
+						'key'     => '_lap_adventure_id',
+						'value'   => $adventure_id,
+						'compare' => '=',
+						'type'    => 'NUMERIC',
+					),
+				),
+			)
+		);
+
+		$trip_details = function_exists( 'noiesmo_adventure_manager_get_trip_details' )
+		? noiesmo_adventure_manager_get_trip_details( $adventure_id )
+		: array();
+
+		$distance_unit = in_array(
+			$trip_details['distance_unit'] ?? 'km',
+			array( 'km', 'mi' ),
+			true
+		) ? ( $trip_details['distance_unit'] ?? 'km' ) : 'km';
+
+		$route = array();
+
+		// Add the optional Adventure starting location before Day 1.
+		$starting_details = function_exists( 'noiesmo_adventure_manager_get_trip_details' )
+		? noiesmo_adventure_manager_get_trip_details( $adventure_id )
+		: array();
+
+		$starting_name      = trim( (string) ( $starting_details['starting_location_name'] ?? '' ) );
+		$starting_latitude  = $starting_details['starting_location_latitude'] ?? '';
+		$starting_longitude = $starting_details['starting_location_longitude'] ?? '';
+
+		if (
+		'' !== $starting_name &&
+		is_numeric( $starting_latitude ) &&
+		is_numeric( $starting_longitude ) &&
+		$starting_latitude >= -90 &&
+		$starting_latitude <= 90 &&
+		$starting_longitude >= -180 &&
+		$starting_longitude <= 180
+		) {
+			$route[] = array(
+				'day'           => 0,
+				'is_start'      => true,
+				'date'          => '',
+				'destination'   => $starting_name . ' (Starting Point)',
+				'accommodation' => '',
+				'distance'      => '',
+				'non_travel'    => false,
+				'lat'           => (float) $starting_latitude,
+				'lon'           => (float) $starting_longitude,
+			);
+		}
+
+		foreach ( $posts as $stop ) {
+
+			$latitude  = get_post_meta( $stop->ID, '_lap_latitude', true );
+			$longitude = get_post_meta( $stop->ID, '_lap_longitude', true );
+
+			if ( ! is_numeric( $latitude ) || ! is_numeric( $longitude ) ) {
+				continue;
+			}
+
+			$date         = get_post_meta( $stop->ID, '_lap_date', true );
+			$original_day = get_post_meta(
+				$stop->ID,
+				'_lap_day_number',
+				true
+			);
+
+			$change_note = get_post_meta(
+				$stop->ID,
+				'_lap_itinerary_change_note',
+				true
+			);
+
+			if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
+				$date = wp_date( 'd/m/Y', strtotime( $date . ' 00:00:00' ) );
+			}
+
+			$display_day = get_post_meta(
+				$stop->ID,
+				'_lap_display_day_number',
+				true
+			);
+
+			if ( '' === $display_day ) {
+				$display_day = get_post_meta(
+					$stop->ID,
+					'_lap_day_number',
+					true
+				);
+			}
+
+			$raw_accommodation      = noiesmo_adventure_manager_decode_map_text(
+				get_post_meta(
+					$stop->ID,
+					'_lap_accommodation',
+					true
+				)
+			);
+			$raw_accommodation_type = noiesmo_adventure_manager_decode_map_text(
+				get_post_meta(
+					$stop->ID,
+					'_lap_accommodation_type',
+					true
+				)
+			);
+
+			$private = (
+				strtolower( trim( $raw_accommodation_type ) ) === 'private' ||
+				stripos( $raw_accommodation, 'private accommodation' ) !== false
+			);
+
+			$accommodation_display = $raw_accommodation;
+			if ( '' !== $raw_accommodation && '' !== $raw_accommodation_type && ! $private ) {
+				$accommodation_display .= ' – ' . $raw_accommodation_type;
+			}
+
+			$route[] = array(
+				'day'           => (int) $display_day,
+				'original_day'  => (int) $original_day,
+				'delay_note'    => noiesmo_adventure_manager_decode_map_text( $change_note ),
+				'date'          => $date,
+				'destination'   => noiesmo_adventure_manager_decode_map_text(
+					get_post_meta(
+						$stop->ID,
+						'_lap_destination',
+						true
+					)
+				),
+				'accommodation' => $accommodation_display,
+				'distance'      => get_post_meta(
+					$stop->ID,
+					'_lap_distance',
+					true
+				),
+				'non_travel'    => get_post_meta(
+					$stop->ID,
+					'_lap_non_travel_day',
+					true
+				) === '1',
+				'lat'           => (float) $latitude,
+				'lon'           => (float) $longitude,
+			);
+		}
+
+		// Retrieve cruise excursions linked to published itinerary stops.
+		$adventure_slug = get_post_field( 'post_name', $adventure_id );
+
+		// Use the saved Map Type, with legacy cruise-slug fallback.
+		$saved_map_type = $trip_details['map_type'] ?? '';
+
+		if ( in_array( $saved_map_type, array( 'road', 'cruise', 'standard' ), true ) ) {
+			$map_type = $saved_map_type;
+		} else {
+			$map_type = in_array(
+				$adventure_slug,
+				array( 'mediterranean-cruise', 'pacific-cruise' ),
+				true
+			) ? 'cruise' : 'road';
+		}
+
+		$is_cruise         = ( 'cruise' === $map_type );
+		$is_road_adventure = ( 'road' === $map_type );
+		$gpx_enabled       = ! empty( $trip_details['enable_gpx_tracks'] );
+
+		$valid_stop_ids = wp_list_pluck( $posts, 'ID' );
+		$poi_posts      = array();
+
+		if ( $is_cruise && ! empty( $valid_stop_ids ) ) {
+			$poi_posts = get_posts(
+				array(
+					'post_type'      => 'lap_poi',
+					'post_status'    => 'publish',
+					'posts_per_page' => -1,
+					'orderby'        => 'title',
+					'order'          => 'ASC',
+				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Required metadata filtering for the relevant records.
+					'meta_query'     => array(
+						'relation' => 'AND',
+						array(
+							'key'     => '_lap_adventure_id',
+							'value'   => $adventure_id,
+							'compare' => '=',
+							'type'    => 'NUMERIC',
+						),
+						array(
+							'key'     => '_lap_poi_stop_id',
+							'value'   => $valid_stop_ids,
+							'compare' => 'IN',
+							'type'    => 'NUMERIC',
+						),
+					),
+				)
+			);
+		}
+
+		$pois = array();
+
+		foreach ( $poi_posts as $poi ) {
+
+			$latitude  = get_post_meta( $poi->ID, '_lap_poi_latitude', true );
+			$longitude = get_post_meta( $poi->ID, '_lap_poi_longitude', true );
+
+			if ( ! is_numeric( $latitude ) || ! is_numeric( $longitude ) ) {
+				continue;
+			}
+
+			$pois[] = array(
+			    'id'          => (int) $poi->ID,
+			    'title'       => noiesmo_adventure_manager_decode_map_text( $poi->post_title ),
+				'category'    => noiesmo_adventure_manager_decode_map_text( get_post_meta( $poi->ID, '_lap_poi_category', true ) ),
+				'address'     => noiesmo_adventure_manager_decode_map_text( get_post_meta( $poi->ID, '_lap_poi_address', true ) ),
+				'google_link' => get_post_meta( $poi->ID, '_lap_poi_google_link', true ),
+				'access'      => noiesmo_adventure_manager_decode_map_text( get_post_meta( $poi->ID, '_lap_poi_access', true ) ),
+				'lat'         => (float) $latitude,
+				'lon'         => (float) $longitude,
+			);
+		}
+
+		// Prepare unique GPX tracks separately from route and POI data.
+		$gpx_tracks        = array();
+		$gpx_track_indexes = array();
+
+		if (
+		$gpx_enabled &&
+		function_exists( 'noiesmo_adventure_manager_is_valid_gpx_attachment' )
+		) {
+
+			$add_gpx_tracks = function (
+				$attachment_ids,
+				$source,
+				$label,
+				$source_id = 0,
+				$stop_id = 0,
+				$day = 0
+			) use (
+				&$gpx_tracks,
+				&$gpx_track_indexes
+			) {
+
+				if ( ! is_array( $attachment_ids ) ) {
+					return;
+				}
+
+				$source_id = absint( $source_id );
+				$stop_id   = absint( $stop_id );
+				$day       = absint( $day );
+
+				$source_priority = array(
+					'adventure' => 1,
+					'stop'      => 2,
+					'excursion' => 3,
+				);
+
+				foreach ( $attachment_ids as $attachment_id ) {
+
+					$attachment_id = absint( $attachment_id );
+
+					if (
+					! $attachment_id ||
+					! noiesmo_adventure_manager_is_valid_gpx_attachment( $attachment_id )
+					) {
+						continue;
+					}
+
+					$track_key = sanitize_key(
+						$source . '-' . $source_id . '-' . $attachment_id
+					);
+
+					// Reuse an existing record if this file is assigned elsewhere.
+					if ( isset( $gpx_track_indexes[ $attachment_id ] ) ) {
+
+						$track_index = $gpx_track_indexes[ $attachment_id ];
+
+						if ( ! in_array(
+							$track_key,
+							$gpx_tracks[ $track_index ]['aliases'],
+							true
+						) ) {
+							$gpx_tracks[ $track_index ]['aliases'][] = $track_key;
+						}
+
+						$existing_source = $gpx_tracks[ $track_index ]['source'];
+
+						if (
+						( $source_priority[ $source ] ?? 0 ) >
+						( $source_priority[ $existing_source ] ?? 0 )
+						) {
+							$gpx_tracks[ $track_index ]['title']     = sanitize_text_field(
+								$label ? $label : $gpx_tracks[ $track_index ]['filename']
+							);
+							$gpx_tracks[ $track_index ]['source']    = sanitize_text_field( $source );
+							$gpx_tracks[ $track_index ]['source_id'] = $source_id;
+							$gpx_tracks[ $track_index ]['stop_id']   = $stop_id;
+							$gpx_tracks[ $track_index ]['day']       = $day;
+						}
+
+						continue;
+					}
+
+					$file_path = get_attached_file( $attachment_id );
+					$file_url  = wp_get_attachment_url( $attachment_id );
+
+					if ( ! $file_path || ! $file_url ) {
+						continue;
+					}
+
+					$filename = basename( $file_path );
+
+					$gpx_track_indexes[ $attachment_id ] = count( $gpx_tracks );
+
+					$gpx_tracks[] = array(
+						'key'       => $track_key,
+						'aliases'   => array( $track_key ),
+						'id'        => $attachment_id,
+						'title'     => sanitize_text_field( $label ? $label : $filename ),
+						'filename'  => sanitize_text_field( $filename ),
+						'source'    => sanitize_text_field( $source ),
+						'source_id' => $source_id,
+						'stop_id'   => $stop_id,
+						'day'       => $day,
+						'url'       => esc_url_raw( $file_url ),
+					);
+				}
+			};
+
+			// Whole-Adventure GPX tracks.
+			$add_gpx_tracks(
+				$trip_details['adventure_gpx_ids'] ?? array(),
+				'adventure',
+				'Adventure Track',
+				$adventure_id
+			);
+
+			// Activity tracks attached to itinerary stops.
+			foreach ( $posts as $stop ) {
+
+				$stop_gpx_ids = get_post_meta(
+					$stop->ID,
+					'_aussie_lap_stop_gpx_ids',
+					true
+				);
+
+				$stop_day = get_post_meta(
+					$stop->ID,
+					'_lap_display_day_number',
+					true
+				);
+
+				if ( '' === $stop_day ) {
+						$stop_day = get_post_meta(
+							$stop->ID,
+							'_lap_day_number',
+							true
+						);
+				}
+
+				$stop_title = get_post_meta(
+					$stop->ID,
+					'_lap_destination',
+					true
+				);
+
+				$stop_label = 'Day ' . absint( $stop_day );
+
+				if ( '' !== $stop_title ) {
+						$stop_label .= ' – ' . noiesmo_adventure_manager_decode_map_text( $stop_title );
+				}
+
+				$add_gpx_tracks(
+					$stop_gpx_ids,
+					'stop',
+					$stop_label,
+					$stop->ID,
+					$stop->ID,
+					$stop_day
+				);
+			}
+
+			// Activity tracks attached to published cruise excursions.
+			foreach ( $poi_posts as $poi ) {
+
+				$poi_gpx_ids = get_post_meta(
+					$poi->ID,
+					'_aussie_lap_poi_gpx_ids',
+					true
+				);
+
+				$add_gpx_tracks(
+					$poi_gpx_ids,
+					'excursion',
+					noiesmo_adventure_manager_decode_map_text( $poi->post_title ),
+					$poi->ID,
+					absint( get_post_meta( $poi->ID, '_lap_poi_stop_id', true ) )
+				);
+			}
+		}
+
+		wp_enqueue_style( 'aussie-lap-markercluster' );
+
+		wp_enqueue_style( 'aussie-lap-markercluster-default' );
+
+		// Load the custom route map stylesheet after Leaflet and MarkerCluster.
+		wp_enqueue_style(
+			'aussie-lap-route-map',
+			plugin_dir_url( __FILE__ ) . 'assets/css/route-map.css',
+			array( 'aussie-lap-markercluster-default' ),
+			filemtime( plugin_dir_path( __FILE__ ) . 'assets/css/route-map.css' )
+		);
+
+		wp_enqueue_script( 'aussie-lap-leaflet' );
+
+		// Load GPX support after Leaflet when enabled.
+		if ( $gpx_enabled ) {
+			wp_enqueue_script( 'aussie-lap-gpx' );
+		}
+
+		// Load marker clustering after Leaflet and GPX support.
+		wp_enqueue_script( 'aussie-lap-markercluster' );
+
+		wp_localize_script(
+			'aussie-lap-leaflet',
+			'AussieLapRouteData',
+			array(
+				'stops'           => $route,
+				'pois'            => $pois,
+				'distanceUnit'    => $distance_unit,
+				'pacificCentered' => ( stripos( get_the_title( $adventure_id ), 'Pacific' ) !== false ),
+				'gpxEnabled'      => $gpx_enabled,
+				'gpxTracks'       => $gpx_enabled ? $gpx_tracks : array(),
+			)
+		);
+
+		$script = <<<'JS'
 (function () {
 
     function initialiseAussieLapMap() {
@@ -783,6 +817,43 @@ if (stop.delay_note && stop.delay_note.trim() !== '') {
                 const access = document.createElement('p');
                 access.textContent = poi.access;
                 popup.appendChild(access);
+            }
+
+            if (poi.id) {
+                const link = document.createElement('a');
+                link.href = '#lap-cruise-excursion-' + encodeURIComponent(poi.id);
+                link.textContent = 'View excursion details';
+                link.className = 'lap-cruise-excursion-link';
+
+                link.addEventListener('click', function (event) {
+                    event.preventDefault();
+
+                    const target = document.getElementById(
+                        'lap-cruise-excursion-' + poi.id
+                    );
+
+                    if (!target) {
+                        return;
+                    }
+
+                    const accordion = target.closest('details.lap-day-accordion');
+
+                    if (accordion) {
+                        accordion.open = true;
+                    }
+
+                    marker.closePopup();
+
+                    window.setTimeout(function () {
+                        target.scrollIntoView({
+                            behavior: 'smooth',
+                            block: 'start'
+                        });
+                    }, 100);
+                });
+
+                popup.appendChild(link);
+                popup.appendChild(document.createElement('br'));
             }
 
             if (poi.google_link) {
@@ -1144,43 +1215,46 @@ if (stop.delay_note && stop.delay_note.trim() !== '') {
 })();
 JS;
 
-    wp_add_inline_script(
-        'aussie-lap-markercluster',
-        $script,
-        'after'
-    );
-
-}, 20);
+		wp_add_inline_script(
+			'aussie-lap-markercluster',
+			$script,
+			'after'
+		);
+	},
+	20
+);
 
 
 /**
  * Shortcode: [aussie_lap_route_map]
  */
-add_shortcode('aussie_lap_route_map', function ($atts = array()) {
+add_shortcode(
+	'aussie_lap_route_map',
+	function ( $atts = array() ) {
 
-    $atts = shortcode_atts(
-        array(
-            'adventure' => '',
-        ),
-        $atts,
-        'aussie_lap_route_map'
-    );
+		$atts = shortcode_atts(
+			array(
+				'adventure' => '',
+			),
+			$atts,
+			'aussie_lap_route_map'
+		);
 
-    $adventure_id = function_exists('aussie_lap_get_adventure_id')
-        ? aussie_lap_get_adventure_id($atts['adventure'])
-        : 0;
+		$adventure_id = function_exists( 'noiesmo_adventure_manager_get_adventure_id' )
+		? noiesmo_adventure_manager_get_adventure_id( $atts['adventure'] )
+		: 0;
 
-    if (!$adventure_id) {
-        return '<p>Please select a valid Adventure for this route map.</p>';
-    }
+		if ( ! $adventure_id ) {
+			return '<p>Please select a valid Adventure for this route map.</p>';
+		}
 
-    $trip_details = function_exists('aussie_lap_get_trip_details')
-        ? aussie_lap_get_trip_details($adventure_id)
-        : array();
-    $trip_title = $trip_details['trip_title'] ?? 'planned trip';
+		$trip_details = function_exists( 'noiesmo_adventure_manager_get_trip_details' )
+		? noiesmo_adventure_manager_get_trip_details( $adventure_id )
+		: array();
+		$trip_title   = $trip_details['trip_title'] ?? 'planned trip';
 
-    $gpx_activity_list = !empty($trip_details['enable_gpx_tracks'])
-        ? '
+		$gpx_activity_list = ! empty( $trip_details['enable_gpx_tracks'] )
+		? '
             <section
                 id="aussie-lap-gpx-activity-list"
                 class="aussie-lap-gpx-activity-list"
@@ -1190,14 +1264,14 @@ add_shortcode('aussie_lap_route_map', function ($atts = array()) {
                 <div class="aussie-lap-gpx-activity-items"></div>
             </section>
         '
-        : '';
+		: '';
 
-    return '
+		return '
         <div
             id="aussie-lap-route-map"
             class="aussie-lap-route-map"
             role="region"
-            aria-label="' . esc_attr('Interactive map for ' . $trip_title) . '">
+            aria-label="' . esc_attr( 'Interactive map for ' . $trip_title ) . '">
         </div>
 
         <p class="aussie-lap-map-note">
@@ -1208,4 +1282,5 @@ add_shortcode('aussie_lap_route_map', function ($atts = array()) {
         </p>
         ' . $gpx_activity_list . '
     ';
-});
+	}
+);

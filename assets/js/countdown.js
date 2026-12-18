@@ -1,51 +1,62 @@
-document.addEventListener('DOMContentLoaded', function () {
+/**
+ * Frontend adventure countdown timers.
+ *
+ * @package Noiesmo_Adventure_Manager
+ */
 
-    const timers = document.querySelectorAll('.aussie-countdown-timer');
+document.addEventListener(
+	'DOMContentLoaded',
+	function () {
 
-    timers.forEach(function (timer) {
+		const timers = document.querySelectorAll( '.aussie-countdown-timer' );
 
-        const target = parseInt(timer.dataset.target, 10);
+		timers.forEach(
+			function (timer) {
 
-        const daysElement = timer.querySelector('.aussie-countdown-days');
-        const hoursElement = timer.querySelector('.aussie-countdown-hours');
-        const minutesElement = timer.querySelector('.aussie-countdown-minutes');
-        const secondsElement = timer.querySelector('.aussie-countdown-seconds');
-        const statusElement = timer.querySelector('.aussie-countdown-status');
+				const target = parseInt( timer.dataset.target, 10 );
 
-        function updateCountdown() {
+				const daysElement    = timer.querySelector( '.aussie-countdown-days' );
+				const hoursElement   = timer.querySelector( '.aussie-countdown-hours' );
+				const minutesElement = timer.querySelector( '.aussie-countdown-minutes' );
+				const secondsElement = timer.querySelector( '.aussie-countdown-seconds' );
+				const statusElement  = timer.querySelector( '.aussie-countdown-status' );
 
-            const now = Date.now();
-            const difference = target - now;
+				function updateCountdown() {
 
-            let totalSeconds;
-            let started = false;
+					const now        = Date.now();
+					const difference = target - now;
 
-            if (difference > 0) {
-                totalSeconds = Math.floor(difference / 1000);
-            } else {
-                totalSeconds = Math.floor((now - target) / 1000);
-                started = true;
-            }
+					let totalSeconds;
+					let started = false;
 
-            const days = Math.floor(totalSeconds / 86400);
-            const hours = Math.floor((totalSeconds % 86400) / 3600);
-            const minutes = Math.floor((totalSeconds % 3600) / 60);
-            const seconds = totalSeconds % 60;
+					if (difference > 0) {
+						totalSeconds = Math.floor( difference / 1000 );
+					} else {
+						totalSeconds = Math.floor( (now - target) / 1000 );
+						started      = true;
+					}
 
-            daysElement.textContent = days;
-            hoursElement.textContent = String(hours).padStart(2, '0');
-            minutesElement.textContent = String(minutes).padStart(2, '0');
-            secondsElement.textContent = String(seconds).padStart(2, '0');
+					const days    = Math.floor( totalSeconds / 86400 );
+					const hours   = Math.floor( (totalSeconds % 86400) / 3600 );
+					const minutes = Math.floor( (totalSeconds % 3600) / 60 );
+					const seconds = totalSeconds % 60;
 
-            if (started) {
-                statusElement.textContent = 'OUR ADVENTURE HAS BEGUN!';
-            } else {
-                statusElement.textContent = 'Counting down to our adventure';
-            }
-        }
+					daysElement.textContent    = days;
+					hoursElement.textContent   = String( hours ).padStart( 2, '0' );
+					minutesElement.textContent = String( minutes ).padStart( 2, '0' );
+					secondsElement.textContent = String( seconds ).padStart( 2, '0' );
 
-        updateCountdown();
-        window.setInterval(updateCountdown, 1000);
-    });
+					if (started) {
+						statusElement.textContent = 'OUR ADVENTURE HAS BEGUN!';
+					} else {
+						statusElement.textContent = 'Counting down to our adventure';
+					}
+				}
 
-});
+				updateCountdown();
+				window.setInterval( updateCountdown, 1000 );
+			}
+		);
+
+	}
+);

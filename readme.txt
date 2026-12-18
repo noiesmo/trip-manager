@@ -1,8 +1,10 @@
 === Noiesmo Adventure Manager ===
 Contributors: noiesmo
 Tags: trips, travel, itinerary, adventure, maps
-Stable tag: 1.0.3
+Stable tag: 1.1.0
 Tested up to: 7.2
+Requires at least: 5.3
+Requires PHP: 7.4
 Donate link: https://paypal.me/MichaelNoiesen
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -155,6 +157,15 @@ Leaflet 1.9.4, Leaflet.markercluster 1.5.3 and Leaflet-GPX are bundled locally w
 Leaflet is distributed under the BSD 2-Clause licence. Leaflet.markercluster is distributed under the MIT licence. Leaflet-GPX includes its original BSD-style licence and copyright notice. Licence notices are included in the plugin's assets/vendor directories.
 
 == Changelog ==
+
+= 1.1.0 =
+* Added a Shortcode Directory to help users discover and use available shortcodes.
+* Improved WordPress.org compatibility, including plugin-specific function and identifier prefixing.
+* Added improved itinerary coordinate validation and CSV formula-injection protection.
+* Improved EXIF GPS extraction for uploaded photographs.
+* Added links from cruise route map popups to corresponding excursion details.
+* Improved Delays post type registration and compatibility.
+* Improved code quality, security and WordPress Plugin Check compliance.
 
 = 1.0.3 =
 * Added Camping Adventures with Overnight Trips, Weekend Getaways and Short Camping Adventures.

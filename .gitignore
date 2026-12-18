@@ -21,3 +21,4 @@ update-*.sh
 
 # All development backup files
 *.bak*
+.venv/
