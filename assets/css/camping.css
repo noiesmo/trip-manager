@@ -8,43 +8,325 @@ body:has(.camping-adventure) .nv-page-title,
 body:has(.camping-adventure) .entry-header .entry-title,
 body:has(.camping-adventure) .wp-block-post-title,
 body:has(.camping-adventure) .page-header .page-title {
-	display: none !important;
+        display: none !important;
+}
+
+/* Camping Adventure title and header spacing. */
+.camping-adventure-header {
+        margin-top: 0;
+        padding-top: 0;
+}
+
+.camping-adventure .camping-page-title {
+        margin-top: 0;
+        margin-bottom: 1rem;
+        font-size: 2rem;
+        line-height: 1.2;
+        font-weight: 600;
+}
+
+.camping-adventure-header .camping-destination,
+.camping-adventure-header .camping-dates {
+        margin-top: 0.4rem;
+        margin-bottom: 0.4rem;
 }
 
 /* Camping photo dates and locations. */
 .camping-adventure .camping-photo-date {
-	margin: 0 0 3px;
-	font-weight: 600;
+        margin: 0 0 3px;
+        font-weight: 600;
 }
 
 .camping-adventure .camping-photo-location {
-	margin: 0 0 6px;
-	font-size: 0.95em;
+        margin: 0 0 6px;
+        font-size: 0.95em;
 }
 
 .camping-adventure .lap-photo-title {
-	margin-top: 0;
+        margin-top: 0;
 }
 
 /* Camping photo album: one heading for each capture date. */
 .camping-adventure .camping-photo-date-heading {
-	grid-column: 1 / -1;
-	width: 100%;
-	margin: 1.5em 0 0.25em;
+        grid-column: 1 / -1;
+        width: 100%;
+        margin: 1.5em 0 0.25em;
 }
 
 /* Camping featured photograph. */
 .camping-adventure .camping-featured-image {
-	display: block;
-	width: 100%;
-	max-height: 480px;
-	object-fit: cover;
-	object-position: center;
-	margin: 20px auto;
+        display: block;
+        width: 100%;
+        max-height: 480px;
+        object-fit: cover;
+        object-position: center;
+        margin: 20px auto;
 }
 
 @media (max-width: 767px) {
-	.camping-adventure .camping-featured-image {
-		max-height: 260px;
-	}
+        .camping-adventure .camping-featured-image {
+                max-height: 260px;
+        }
+}
+
+/* =====================================================
+   Camping Adventure – Trip Details
+   ===================================================== */
+
+.camping-trip-details {
+        margin-top: 2rem;
+        padding: 1.5rem;
+        border: 1px solid var(--nv-light-bg, #e5e5e5);
+        border-radius: 8px;
+}
+
+.camping-trip-details h3 {
+        margin-top: 0;
+        margin-bottom: 1.25rem;
+}
+
+.camping-trip-details dl {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem 1.5rem;
+        margin: 0;
+}
+
+.camping-trip-detail dt {
+        margin: 0 0 0.35rem;
+        font-weight: 600;
+}
+
+.camping-trip-detail dd {
+        margin: 0;
+        font-size: 1.05rem;
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+        .camping-trip-details dl {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+        }
+}
+
+/* =====================================================
+   Camping Equipment Details
+   ===================================================== */
+
+.camping-equipment-details {
+        margin-top: 1.5rem;
+}
+
+.camping-equipment-details dl {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem 1.5rem;
+        margin: 0;
+}
+
+.camping-equipment-item {
+        padding: 1rem;
+        border: 1px solid var(--nv-light-bg, #e5e5e5);
+        border-radius: 8px;
+}
+
+.camping-equipment-item dt {
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+}
+
+.camping-equipment-item dd {
+        margin: 0;
+        font-size: 1rem;
+}
+
+@media (max-width: 600px) {
+        .camping-equipment-details dl {
+                grid-template-columns: 1fr;
+        }
+}
+
+/* Camping Adventure – Heading sizes */
+.camping-adventure h3 {
+        font-size: 1.5rem;
+        line-height: 1.3;
+        margin-bottom: 1rem;
+}
+
+.camping-adventure h4 {
+        font-size: 1.25rem;
+        line-height: 1.3;
+        margin-bottom: 1rem;
+}
+
+/* =====================================================
+   Camping Adventures – Introduction Page Cards
+   ===================================================== */
+
+.camping-card-grid {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 24px;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 30px auto;
+}
+
+.camping-card {
+        display: flex;
+        flex: 0 1 340px;
+        max-width: 340px;
+        flex-direction: column;
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 10px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+.camping-card-image {
+        display: block;
+        aspect-ratio: 16 / 10;
+        overflow: hidden;
+}
+
+.camping-card-image img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.3s ease;
+}
+
+.camping-card-image:hover img {
+        transform: scale(1.04);
+}
+
+.camping-card-content {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+        padding: 20px;
+}
+
+.camping-card-content h3 {
+        margin: 0 0 12px;
+        font-size: 1.3rem;
+        line-height: 1.3;
+}
+
+.camping-card-content p {
+        flex-grow: 0;
+        line-height: 1.6;
+        margin-bottom: 0.5rem;
+}
+
+.camping-card-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        align-self: center;
+        width: fit-content;
+        height: auto;
+        min-height: 0;
+        box-sizing: border-box;
+        margin: 8px auto 0 !important;
+        padding: 8px 16px !important;
+        border: none;
+        border-radius: 5px;
+        background: #356b48;
+        color: #fff !important;
+        font-size: 0.95rem !important;
+        font-weight: 600;
+        line-height: 1.2 !important;
+        text-align: center !important;
+        text-decoration: none !important;
+}
+
+.camping-card-button:hover {
+        background: #264d34;
+        color: #fff !important;
+}
+
+/* Remove any WordPress auto-<p> or <br> spacing inside cards */
+.camping-card > br,
+.camping-card-content > br {
+        display: none;
+}
+
+.camping-card > p:has(.camping-card-image),
+.camping-card-content > p:has(.camping-card-button) {
+        margin: 0 !important;
+        padding: 0 !important;
+        line-height: 0;
+}
+
+/* =====================================================
+   Single-Card Horizontal Override (Must stay at bottom)
+   ===================================================== */
+
+
+.camping-card-grid:has(.camping-card:only-of-type) .camping-card {
+        flex-direction: row;
+        align-items: stretch;
+        max-width: 100%;
+}
+
+.camping-card-grid:has(.camping-card:only-of-type) .camping-card > .camping-card-image,
+.camping-card-grid:has(.camping-card:only-of-type) .camping-card > p:has(.camping-card-image) {
+        flex: 0 0 42%;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: flex;
+}
+
+.camping-card-grid:has(.camping-card:only-of-type) .camping-card-image {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
+}
+
+.camping-card-grid:has(.camping-card:only-of-type) .camping-card-content {
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 24px 32px;
+}
+
+.camping-card-grid:has(.camping-card:only-of-type) .camping-card-button {
+        align-self: center;
+        margin: 12px auto 0 !important;
+}
+
+@media (max-width: 600px) {
+        .camping-card-grid:has(.camping-card:only-of-type) .camping-card {
+                flex-direction: column;
+        }
+
+        .camping-card-grid:has(.camping-card:only-of-type) .camping-card > .camping-card-image,
+        .camping-card-grid:has(.camping-card:only-of-type) .camping-card > p:has(.camping-card-image) {
+                flex: none;
+                display: block;
+                width: 100%;
+                height: auto;
+                margin: 0 !important;
+                padding: 0 !important;
+        }
+
+        .camping-card-grid:has(.camping-card:only-of-type) .camping-card-image {
+                height: auto;
+                aspect-ratio: 16 / 10;
+                margin: 0 !important;
+        }
+
+        .camping-card-grid:has(.camping-card:only-of-type) .camping-card-content {
+                padding: 20px;
+        }
+
+        .camping-card-button {
+                padding: 8px 16px !important;
+                line-height: 1.2 !important;
+        }
 }

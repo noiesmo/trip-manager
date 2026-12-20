@@ -147,7 +147,7 @@ function noiesmo_camping_adventure_shortcode( $atts = array() ) {
 
 		<header class="camping-adventure-header">
 
-			<h1><?php echo esc_html( get_the_title( $adventure_id ) ); ?></h1>
+			<h2 class="camping-page-title"><?php echo esc_html( get_the_title( $adventure_id ) ); ?></h2>
 
 			<?php if ( ! empty( $details['camping_destination'] ) ) : ?>
 				<p class="camping-destination">
@@ -181,16 +181,16 @@ function noiesmo_camping_adventure_shortcode( $atts = array() ) {
 
 		<?php if ( trim( $adventure->post_content ) !== '' ) : ?>
 			<section class="camping-story">
-				<h2>Our Story</h2>
+				<h3>Camping Details</h3>
 
-		<?php
+			<?php
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Preserve standard WordPress content filters, embeds, blocks, and shortcode output.
-		echo apply_filters(
+			echo apply_filters(
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Standard WordPress content filter.
-			'the_content',
-			$adventure->post_content
-		);
-		?>
+				'the_content',
+				$adventure->post_content
+			);
+			?>
 			</section>
 		<?php endif; ?>
 
@@ -210,10 +210,10 @@ function noiesmo_camping_adventure_shortcode( $atts = array() ) {
 			?>
 
 			<section class="camping-accommodation">
-				<h2>Where We Stayed</h2>
+				<h3>Camp Site - Where we stayed</h3>
 
 				<?php if ( $campground_name ) : ?>
-					<h3><?php echo esc_html( $campground_name ); ?></h3>
+					<h4><?php echo esc_html( $campground_name ); ?></h4>
 				<?php endif; ?>
 
 				<?php if ( $campground_address ) : ?>
@@ -243,7 +243,7 @@ function noiesmo_camping_adventure_shortcode( $atts = array() ) {
 		<?php endif; ?>
 
 		<section class="camping-photo-album">
-			<h2>Camping Photo Album</h2>
+			<h3>Camping Photo Album</h3>
 
 			<?php if ( ! empty( $photos ) ) : ?>
 
@@ -395,7 +395,7 @@ function noiesmo_camping_adventure_shortcode( $atts = array() ) {
 								?>
 
 								<?php if ( $photo_date_key !== $previous_photo_date ) : ?>
-									<h3 class="camping-photo-date-heading">
+									<h4 class="camping-photo-date-heading">
 										<?php echo esc_html( $group_date_label ); ?>
 									</h3>
 								<?php endif; ?>
@@ -523,15 +523,15 @@ function noiesmo_camping_adventure_shortcode( $atts = array() ) {
 
 		<?php if ( ! empty( $optional_details ) ) : ?>
 			<section class="camping-trip-details">
-				<h2>Trip Details</h2>
-
+				<h3>Trip Details</h3>
 				<dl>
 					<?php foreach ( $optional_details as $item ) : ?>
-						<dt><?php echo esc_html( $item[0] ); ?></dt>
-						<dd><?php echo nl2br( esc_html( (string) $item[1] ) ); ?></dd>
+						<div class="camping-trip-detail">
+							<dt><?php echo esc_html( $item[0] ); ?></dt>
+							<dd><?php echo nl2br( esc_html( (string) $item[1] ) ); ?></dd>
+						</div>
 					<?php endforeach; ?>
 				</dl>
-
 			</section>
 		<?php endif; ?>
 
@@ -541,6 +541,83 @@ function noiesmo_camping_adventure_shortcode( $atts = array() ) {
 
 	return ob_get_clean();
 }
+/**
+ * Display an individual camping adventure card.
+ *
+ * @param array $atts Shortcode attributes.
+ * @return string Card HTML.
+ */
+function noiesmo_camping_card_shortcode( $atts = array() ) {
+
+		$atts = shortcode_atts(
+			array(
+				'url'         => '',
+				'image'       => '',
+				'title'       => '',
+				'description' => '',
+			),
+			$atts,
+			'camping_card'
+		);
+
+		$url         = esc_url( $atts['url'] );
+		$image       = esc_url( $atts['image'] );
+		$title       = sanitize_text_field( $atts['title'] );
+		$description = sanitize_textarea_field( $atts['description'] );
+
+	if ( empty( $url ) || empty( $image ) || empty( $title ) ) {
+			return '';
+	}
+
+		$output  = '<article class="camping-card">';
+		$output .= '<a href="' . $url . '" class="camping-card-image">';
+		$output .= '<img src="' . $image . '" alt="' . esc_attr( $title ) . '">';
+		$output .= '</a>';
+		$output .= '<div class="camping-card-content">';
+		$output .= '<h3>' . esc_html( $title ) . '</h3>';
+		$output .= '<p>' . esc_html( $description ) . '</p>';
+		$output .= '<a class="camping-card-button" href="' . $url . '">';
+		$output .= 'View Camping Adventure</a>';
+		$output .= '</div>';
+		$output .= '</article>';
+
+		return $output;
+}
+
+/**
+ * Display a grid of camping adventure cards.
+ *
+ * @param array  $atts    Shortcode attributes.
+ * @param string $content Enclosed card shortcodes.
+ * @return string Card grid HTML.
+ */
+function noiesmo_camping_cards_shortcode( $atts = array(), $content = null ) {
+
+	if ( null === $content || '' === trim( $content ) ) {
+			return '';
+	}
+
+		$content = shortcode_unautop( $content );
+		$content = preg_replace( '/<br\s*\/?>/i', '', $content );
+
+		$cards = do_shortcode( $content );
+
+	if ( '' === trim( $cards ) ) {
+			return '';
+	}
+
+		return '<div class="camping-card-grid">' . $cards . '</div>';
+}
+
+add_shortcode(
+	'camping_cards',
+	'noiesmo_camping_cards_shortcode'
+);
+
+add_shortcode(
+	'camping_card',
+	'noiesmo_camping_card_shortcode'
+);
 
 add_shortcode(
 	'camping_adventure',

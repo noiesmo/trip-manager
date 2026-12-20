@@ -122,8 +122,8 @@ function noiesmo_adventure_manager_enqueue_public_styles() {
 	$has_combined_places_venues = has_shortcode( $content, 'aussie_lap_places_venues' );
 	$has_cruise_overview        = has_shortcode( $content, 'aussie_lap_cruise_overview' );
 	$has_camping_adventure      = has_shortcode( $content, 'camping_adventure' );
-
-	if ( $has_itinerary || $has_places || $has_combined_places_venues || $has_cruise_overview || $has_camping_adventure ) {
+	$has_camping_intro          = is_page( 'camping-adventures' );
+	if ( $has_itinerary || $has_places || $has_combined_places_venues || $has_cruise_overview || $has_camping_adventure || $has_camping_intro ) {
 		wp_enqueue_style(
 			'aussie-lap-core',
 			$css_url . 'core.css',
@@ -159,7 +159,7 @@ function noiesmo_adventure_manager_enqueue_public_styles() {
 
 	foreach ( $components as $shortcode => $file ) {
 
-		if ( has_shortcode( $content, $shortcode ) ) {
+		if ( has_shortcode( $content, $shortcode ) || ( 'camping.css' === $file && $has_camping_intro ) ) {
 
 			$handle = 'aussie-lap-' . str_replace( '_', '-', str_replace( 'aussie_lap_', '', $shortcode ) );
 
@@ -344,6 +344,75 @@ function noiesmo_adventure_manager_organise_admin_menu() {
 }
 add_action( 'admin_menu', 'noiesmo_adventure_manager_organise_admin_menu', 999 );
 
+/**
+ * Disable the Visual editor on Camping Adventure pages.
+ *
+ * Camping Adventure pages use custom HTML that should not be
+ * modified by the Classic Editor's Visual editor.
+ *
+ * @param bool $can_edit Whether the user can use the rich editor.
+ * @return bool
+ */
+function noiesmo_disable_visual_editor_for_camping_pages( $can_edit ) {
+
+	$screen = get_current_screen();
+
+	if ( ! $screen || 'post' !== $screen->base ) {
+		return $can_edit;
+	}
+
+	if ( 'page' !== $screen->post_type ) {
+		return $can_edit;
+	}
+
+	$post_id = filter_input( INPUT_GET, 'post', FILTER_VALIDATE_INT );
+
+	if ( false === $post_id || null === $post_id ) {
+		$post_id = filter_input( INPUT_POST, 'post_ID', FILTER_VALIDATE_INT );
+	}
+
+	$post_id = absint( $post_id );
+
+	if ( 0 === $post_id ) {
+		return $can_edit;
+	}
+
+	$post = get_post( $post_id );
+
+	if ( ! $post instanceof WP_Post ) {
+		return $can_edit;
+	}
+
+	if ( has_shortcode( $post->post_content, 'camping_adventure' ) ) {
+		return false;
+	}
+
+	return $can_edit;
+}
+
+/**
+ * Register the Camping Adventure editor restriction.
+ *
+ * @param WP_Screen $screen Current admin screen.
+ */
+function noiesmo_adventure_manager_camping_editor_setup( $screen ) {
+
+	if (
+		$screen instanceof WP_Screen &&
+		'post' === $screen->base &&
+		'page' === $screen->post_type
+	) {
+		add_filter(
+			'user_can_richedit',
+			'noiesmo_disable_visual_editor_for_camping_pages'
+		);
+	}
+}
+
+add_action(
+	'current_screen',
+	'noiesmo_adventure_manager_camping_editor_setup'
+);
 
 /**
  * Noiesmo Adventure Manager dashboard.
@@ -3006,39 +3075,39 @@ add_action(
 		$previous_destination_longitude = $adventure_start_longitude;
 
 		// Prevent spreadsheet formula injection in untrusted CSV fields.
-$csv_safe_row = function ( $row, $text_columns, $coordinate_columns = array() ) {
-        foreach ( $text_columns as $column ) {
-                if ( ! isset( $row[ $column ] ) || ! is_string( $row[ $column ] ) ) {
-                        continue;
-                }
+		$csv_safe_row = function ( $row, $text_columns, $coordinate_columns = array() ) {
+			foreach ( $text_columns as $column ) {
+				if ( ! isset( $row[ $column ] ) || ! is_string( $row[ $column ] ) ) {
+						continue;
+				}
 
-                if ( preg_match( '/^[\x00-\x20]*[=+\-@]/', $row[ $column ] ) ) {
-                        $row[ $column ] = "'" . $row[ $column ];
-                }
-        }
+				if ( preg_match( '/^[\x00-\x20]*[=+\-@]/', $row[ $column ] ) ) {
+						$row[ $column ] = "'" . $row[ $column ];
+				}
+			}
 
-        // Preserve valid numeric coordinates, including negative Australian coordinates.
-        foreach ( $coordinate_columns as $column => $range ) {
-                if ( ! isset( $row[ $column ] ) || ! is_string( $row[ $column ] ) ) {
-                        continue;
-                }
+			// Preserve valid numeric coordinates, including negative Australian coordinates.
+			foreach ( $coordinate_columns as $column => $range ) {
+				if ( ! isset( $row[ $column ] ) || ! is_string( $row[ $column ] ) ) {
+					continue;
+				}
 
-                $value = $row[ $column ];
+				$value = $row[ $column ];
 
-                $valid_coordinate = is_numeric( $value ) &&
-                        (float) $value >= $range[0] &&
-                        (float) $value <= $range[1];
+				$valid_coordinate = is_numeric( $value ) &&
+					(float) $value >= $range[0] &&
+					(float) $value <= $range[1];
 
-                if (
-                        ! $valid_coordinate &&
-                        preg_match( '/^[\x00-\x20]*[=+\-@]/', $value )
-                ) {
-                        $row[ $column ] = "'" . $value;
-                }
-        }
+				if (
+					! $valid_coordinate &&
+					preg_match( '/^[\x00-\x20]*[=+\-@]/', $value )
+					) {
+							$row[ $column ] = "'" . $value;
+				}
+			}
 
-        return $row;
-};
+			return $row;
+		};
 		// Text columns in the 25-column itinerary section.
 		$csv_text_columns = array(
 			1,
@@ -3062,13 +3131,12 @@ $csv_safe_row = function ( $row, $text_columns, $coordinate_columns = array() ) 
 			24,
 		);
 
-$csv_coordinate_columns = array(
-        22 => array( -90, 90 ),
-        23 => array( -180, 180 ),
-        28 => array( -90, 90 ),
-        29 => array( -180, 180 ),
-);
-
+		$csv_coordinate_columns = array(
+			22 => array( -90, 90 ),
+			23 => array( -180, 180 ),
+			28 => array( -90, 90 ),
+			29 => array( -180, 180 ),
+		);
 
 		foreach ( $stops as $stop ) {
 			$meta_value = function ( $key ) use ( $stop ) {
