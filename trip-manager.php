@@ -432,49 +432,84 @@ function noiesmo_adventure_manager_manager_dashboard() {
 
 	$sections = array(
 		'Adventures'          => array(
-			array( 'Manage Adventures', 'edit.php?post_type=lap_adventure' ),
+			'icon'        => 'dashicons-admin-site-alt3',
+			'description' => 'Create and manage your adventures and trip details.',
+			'items'       => array(
+				array( 'Manage Adventures', 'edit.php?post_type=lap_adventure' ),
+			),
 		),
 
 		'Itinerary'           => array(
-			array( 'Itinerary Stops', 'edit.php?post_type=lap_stop' ),
-			array( 'Reschedule Itinerary', 'admin.php?page=aussie-lap-reschedule' ),
+			'icon'        => 'dashicons-calendar-alt',
+			'description' => 'Plan your journey and manage itinerary stops.',
+			'items'       => array(
+				array( 'Itinerary Stops', 'edit.php?post_type=lap_stop' ),
+				array( 'Reschedule Itinerary', 'admin.php?page=aussie-lap-reschedule' ),
+			),
 		),
 
 		'Places & Venues'     => array(
-			array( 'Places of Interest', 'edit.php?post_type=lap_poi' ),
-			array( 'Food & Drink Venues', 'edit.php?post_type=lap_venue' ),
+			'icon'        => 'dashicons-location-alt',
+			'description' => 'Manage destinations, places of interest and venues.',
+			'items'       => array(
+				array( 'Places of Interest', 'edit.php?post_type=lap_poi' ),
+				array( 'Food & Drink Venues', 'edit.php?post_type=lap_venue' ),
+			),
 		),
 
 		'Photos & Videos'     => array(
-			array( 'Trip Photos / Videos', 'edit.php?post_type=lap_photo' ),
-			array( 'Bulk Add Photos', 'admin.php?page=aussie-lap-bulk-photos' ),
+			'icon'        => 'dashicons-camera',
+			'description' => 'Organise your adventure photos and videos.',
+			'items'       => array(
+				array( 'Trip Photos / Videos', 'edit.php?post_type=lap_photo' ),
+				array( 'Bulk Add Photos', 'admin.php?page=aussie-lap-bulk-photos' ),
+			),
 		),
 
 		'Camping'             => array(
-			array( 'Camping Equipment', 'admin.php?page=aussie-lap-camping-equipment' ),
+			'icon'        => 'dashicons-palmtree',
+			'description' => 'Manage your camping equipment and gear.',
+			'items'       => array(
+				array( 'Camping Equipment', 'admin.php?page=aussie-lap-camping-equipment' ),
+			),
 		),
 
 		'Previous Adventures' => array(
-			array( 'Manage Previous Adventures', 'edit.php?post_type=lap_previous_trip' ),
-			array( 'Manage Previous Adventure Media', 'edit.php?post_type=lap_previous_media' ),
-			array( 'Import Previous Adventure Photos', 'admin.php?page=lap-previous-import' ),
+			'icon'        => 'dashicons-backup',
+			'description' => 'Preserve and manage memories from previous adventures.',
+			'items'       => array(
+				array( 'Manage Previous Adventures', 'edit.php?post_type=lap_previous_trip' ),
+				array( 'Manage Previous Adventure Media', 'edit.php?post_type=lap_previous_media' ),
+				array( 'Import Previous Adventure Photos', 'admin.php?page=lap-previous-import' ),
+			),
 		),
 
 		'Trip Updates'        => array(
-			array( 'Trip Updates', 'edit.php?post_type=lap_update' ),
+			'icon'        => 'dashicons-update',
+			'description' => 'Publish and manage updates from your adventures.',
+			'items'       => array(
+				array( 'Trip Updates', 'edit.php?post_type=lap_update' ),
+			),
 		),
 
 		'Facebook'            => array(
-			array( 'Facebook Publishing', 'admin.php?page=aussie-lap-facebook-publish' ),
-			array( 'Facebook Connection', 'admin.php?page=aussie-lap-facebook-connection' ),
+			'icon'        => 'dashicons-facebook',
+			'description' => 'Connect Facebook and share your adventures.',
+			'items'       => array(
+				array( 'Facebook Publishing', 'admin.php?page=aussie-lap-facebook-publish' ),
+				array( 'Facebook Connection', 'admin.php?page=aussie-lap-facebook-connection' ),
+			),
 		),
 
 		'Trip Setup'          => array(
-			array( 'Import Itinerary', 'admin.php?page=aussie-lap-import' ),
-			array( 'Geocode Stops', 'admin.php?page=aussie-lap-geocode' ),
+			'icon'        => 'dashicons-admin-tools',
+			'description' => 'Import itinerary data and configure your trip locations.',
+			'items'       => array(
+				array( 'Import Itinerary', 'admin.php?page=aussie-lap-import' ),
+				array( 'Geocode Stops', 'admin.php?page=aussie-lap-geocode' ),
+			),
 		),
 	);
-
 	?>
 
 	<div class="wrap">
@@ -489,37 +524,41 @@ function noiesmo_adventure_manager_manager_dashboard() {
 
 		<div class="lap-admin-dashboard-grid">
 
-			<?php foreach ( $sections as $heading => $items ) : ?>
+			<?php foreach ( $sections as $heading => $section ) : ?>
 
-				<div class="card lap-admin-dashboard-card">
+	<div class="card lap-admin-dashboard-card">
 
-					<h2><?php echo esc_html( $heading ); ?></h2>
+		<div class="lap-admin-dashboard-card-header">
 
-					<ul class="lap-admin-dashboard-links">
+			<span class="dashicons <?php echo esc_attr( $section['icon'] ); ?>" aria-hidden="true"></span>
 
-						<?php foreach ( $items as $item ) : ?>
+			<div>
+				<h2><?php echo esc_html( $heading ); ?></h2>
 
-							<li class="lap-admin-dashboard-link">
-								<a href="<?php echo esc_url( admin_url( $item[1] ) ); ?>">
-									<?php echo esc_html( $item[0] ); ?>
-								</a>
-							</li>
-
-						<?php endforeach; ?>
-
-					</ul>
-
-				</div>
-
-			<?php endforeach; ?>
+				<p class="lap-admin-dashboard-description">
+					<?php echo esc_html( $section['description'] ); ?>
+				</p>
+			</div>
 
 		</div>
 
+		<ul class="lap-admin-dashboard-links">
 
-		<p class="lap-admin-dashboard-footer">
-			Select a management section above to manage your trip.
+				<?php foreach ( $section['items'] as $item ) : ?>
 
-		</p>
+				<li class="lap-admin-dashboard-link">
+					<a href="<?php echo esc_url( admin_url( $item[1] ) ); ?>">
+						<?php echo esc_html( $item[0] ); ?>
+					</a>
+				</li>
+
+			<?php endforeach; ?>
+
+		</ul>
+
+	</div>
+
+<?php endforeach; ?>
 
 	</div>
 
