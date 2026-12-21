@@ -293,3 +293,35 @@ function noiesmo_render_shortcode_directory() {
 	</script>
 	<?php
 }
+
+/**
+ * Register the Shortcode Directory admin page.
+ */
+function noiesmo_shortcode_directory_admin_menu() {
+	add_submenu_page(
+		'aussie-lap-manager',
+		'Shortcode Directory',
+		'Shortcode Directory',
+		'edit_posts',
+		'aussie-lap-shortcodes',
+		'noiesmo_shortcode_directory_admin_page'
+	);
+}
+add_action( 'admin_menu', 'noiesmo_shortcode_directory_admin_menu' );
+
+/**
+ * Display the Shortcode Directory admin page.
+ */
+function noiesmo_shortcode_directory_admin_page() {
+
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		return;
+	}
+
+	?>
+	<div class="wrap">
+		<h1>Shortcode Directory</h1>
+		<?php noiesmo_render_shortcode_directory(); ?>
+	</div>
+	<?php
+}

@@ -205,6 +205,10 @@ function noiesmo_adventure_manager_enqueue_admin_form_styles( $hook ) {
 		'toplevel_page_aussie-lap-manager' === $screen->id
 	);
 
+	$shortcode_directory_screen = (
+		'aussie-lap-manager_page_aussie-lap-shortcodes' === $screen->id
+	);
+
 	$import_screen = (
 		'aussie-lap-manager_page_aussie-lap-import' === $screen->id
 	);
@@ -218,6 +222,7 @@ function noiesmo_adventure_manager_enqueue_admin_form_styles( $hook ) {
 		! $post_list_screen &&
 		! $geocode_screen &&
 		! $dashboard_screen &&
+		! $shortcode_directory_screen &&
 		! $import_screen &&
 		! $bulk_photos_screen
 	) {
@@ -293,6 +298,7 @@ function noiesmo_adventure_manager_organise_admin_menu() {
 
 	$menu_order = array(
 		'aussie-lap-manager',
+		'aussie-lap-shortcodes',
 		'edit.php?post_type=lap_adventure',
 		'aussie-lap-camping-equipment',
 		'edit.php?post_type=lap_stop',
@@ -444,6 +450,10 @@ function noiesmo_adventure_manager_manager_dashboard() {
 			array( 'Bulk Add Photos', 'admin.php?page=aussie-lap-bulk-photos' ),
 		),
 
+		'Camping'             => array(
+			array( 'Camping Equipment', 'admin.php?page=aussie-lap-camping-equipment' ),
+		),
+
 		'Previous Adventures' => array(
 			array( 'Manage Previous Adventures', 'edit.php?post_type=lap_previous_trip' ),
 			array( 'Manage Previous Adventure Media', 'edit.php?post_type=lap_previous_media' ),
@@ -456,11 +466,11 @@ function noiesmo_adventure_manager_manager_dashboard() {
 
 		'Facebook'            => array(
 			array( 'Facebook Publishing', 'admin.php?page=aussie-lap-facebook-publish' ),
+			array( 'Facebook Connection', 'admin.php?page=aussie-lap-facebook-connection' ),
 		),
 
 		'Trip Setup'          => array(
 			array( 'Import Itinerary', 'admin.php?page=aussie-lap-import' ),
-			array( 'Facebook Connection', 'admin.php?page=aussie-lap-facebook-connection' ),
 			array( 'Geocode Stops', 'admin.php?page=aussie-lap-geocode' ),
 		),
 	);
@@ -505,7 +515,6 @@ function noiesmo_adventure_manager_manager_dashboard() {
 
 		</div>
 
-		<?php noiesmo_render_shortcode_directory(); ?>
 
 		<p class="lap-admin-dashboard-footer">
 			Select a management section above to manage your trip.
