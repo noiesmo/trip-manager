@@ -194,6 +194,11 @@ function noiesmo_render_shortcode_directory() {
 								'[camping_adventure adventure="' . $adventure_id . '"]',
 								'Camping information for this camping adventure.'
 							);
+
+							noiesmo_shortcode_directory_row(
+								'[camping_equipment adventure="' . $adventure_id . '"]',
+								'Equipment details for this camping adventure.'
+							);
 						}
 
 						if ( 'cruise' === $type ) {

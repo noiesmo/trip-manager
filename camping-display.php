@@ -623,3 +623,85 @@ add_shortcode(
 	'camping_adventure',
 	'noiesmo_camping_adventure_shortcode'
 );
+
+
+/**
+ * Display equipment details for a Camping Adventure.
+ *
+ * @param array $atts Shortcode attributes.
+ * @return string Equipment details HTML.
+ */
+function noiesmo_camping_equipment_shortcode( $atts = array() ) {
+
+		$atts = shortcode_atts(
+			array(
+				'adventure' => '',
+			),
+			$atts,
+			'camping_equipment'
+		);
+
+		$adventure_id = noiesmo_adventure_manager_get_adventure_id( $atts['adventure'] );
+
+	if (
+				! $adventure_id ||
+				! noiesmo_is_camping_adventure( $adventure_id )
+		) {
+			return '';
+	}
+
+		$adventure = get_post( $adventure_id );
+
+	if ( ! $adventure || 'publish' !== $adventure->post_status ) {
+			return '';
+	}
+
+		$items = get_post_meta(
+			$adventure_id,
+			'_noiesmo_camping_equipment_items',
+			true
+		);
+
+	if ( ! is_array( $items ) || empty( $items ) ) {
+			return '';
+	}
+
+		$output = '';
+
+	foreach ( $items as $item ) {
+
+		if ( ! is_array( $item ) ) {
+				continue;
+		}
+
+			$label       = isset( $item['label'] ) ? trim( (string) $item['label'] ) : '';
+			$description = isset( $item['description'] ) ? trim( (string) $item['description'] ) : '';
+
+		if ( '' === $label && '' === $description ) {
+				continue;
+		}
+
+			$output .= '<div class="camping-equipment-item">';
+
+		if ( '' !== $label ) {
+				$output .= '<dt>' . esc_html( $label ) . '</dt>';
+		}
+
+		if ( '' !== $description ) {
+				$output .= '<dd>' . nl2br( esc_html( $description ) ) . '</dd>';
+		}
+
+			$output .= '</div>';
+	}
+
+	if ( '' === $output ) {
+			return '';
+	}
+
+		return '<div class="camping-equipment-details"><dl>' . $output . '</dl></div>';
+}
+
+add_shortcode(
+	'camping_equipment',
+	'noiesmo_camping_equipment_shortcode'
+);

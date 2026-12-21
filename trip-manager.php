@@ -294,6 +294,7 @@ function noiesmo_adventure_manager_organise_admin_menu() {
 	$menu_order = array(
 		'aussie-lap-manager',
 		'edit.php?post_type=lap_adventure',
+		'aussie-lap-camping-equipment',
 		'edit.php?post_type=lap_stop',
 		'aussie-lap-reschedule',
 		'edit.php?post_type=lap_poi',
@@ -6601,3 +6602,428 @@ function noiesmo_adventure_manager_adventure_admin_instructions() {
 	<?php
 }
 add_action( 'admin_notices', 'noiesmo_adventure_manager_adventure_admin_instructions' );
+
+
+/**
+ * Register the Camping Equipment management page.
+ */
+function noiesmo_adventure_manager_camping_equipment_menu() {
+
+		add_submenu_page(
+			'aussie-lap-manager',
+			'Camping Equipment',
+			'Camping Equipment',
+			'edit_posts',
+			'aussie-lap-camping-equipment',
+			'noiesmo_adventure_manager_camping_equipment_page'
+		);
+}
+add_action(
+	'admin_menu',
+	'noiesmo_adventure_manager_camping_equipment_menu'
+);
+
+/**
+ * Display the Camping Equipment management page.
+ */
+function noiesmo_adventure_manager_camping_equipment_page() {
+
+	if ( ! current_user_can( 'edit_posts' ) ) {
+			return;
+	}
+
+		$adventures = get_posts(
+			array(
+				'post_type'      => 'lap_adventure',
+				'post_status'    => array( 'publish', 'draft', 'private', 'pending' ),
+				'posts_per_page' => -1,
+				'orderby'        => 'title',
+				'order'          => 'ASC',
+			)
+		);
+
+		$camping_adventures = array();
+
+	foreach ( $adventures as $adventure ) {
+		if ( noiesmo_is_camping_adventure( $adventure->ID ) ) {
+				$camping_adventures[] = $adventure;
+		}
+	}
+
+	if ( isset( $_GET['adventure_id'] ) ) {
+		check_admin_referer( 'noiesmo_load_camping_equipment' );
+	}
+
+		$selected_id = isset( $_GET['adventure_id'] )
+			? absint( wp_unslash( $_GET['adventure_id'] ) )
+			: 0;
+
+		$selected_adventure = null;
+
+	foreach ( $camping_adventures as $adventure ) {
+		if ( absint( $adventure->ID ) === $selected_id ) {
+				$selected_adventure = $adventure;
+				break;
+		}
+	}
+
+		$items = array();
+
+	if ( $selected_adventure ) {
+			$saved_items = get_post_meta(
+				$selected_id,
+				'_noiesmo_camping_equipment_items',
+				true
+			);
+
+		if ( is_array( $saved_items ) ) {
+			$items = $saved_items;
+		}
+	}
+
+	?>
+		<div class="wrap">
+				<h1>Camping Equipment</h1>
+
+				<p>
+						Manage the equipment and preparation details displayed
+						on individual Camping Adventure pages.
+				</p>
+
+				<form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+						<input type="hidden" name="page" value="aussie-lap-camping-equipment">
+								<?php wp_nonce_field( 'noiesmo_load_camping_equipment' ); ?>
+
+						<table class="form-table">
+								<tr>
+										<th scope="row">
+												<label for="camping-equipment-adventure">
+														Camping Adventure
+												</label>
+										</th>
+										<td>
+												<select
+														name="adventure_id"
+														id="camping-equipment-adventure"
+														required
+												>
+														<option value="">Select an Adventure</option>
+
+														<?php foreach ( $camping_adventures as $adventure ) : ?>
+																<option
+																		value="<?php echo esc_attr( $adventure->ID ); ?>"
+																		<?php selected( $selected_id, $adventure->ID ); ?>
+																>
+																		<?php
+																		echo esc_html(
+																			get_the_title( $adventure->ID ) .
+																				' (ID ' . $adventure->ID . ')'
+																		);
+																		?>
+																</option>
+														<?php endforeach; ?>
+												</select>
+
+												<?php submit_button( 'Load Adventure', 'secondary', 'load_adventure', false ); ?>
+										</td>
+								</tr>
+						</table>
+				</form>
+
+				<?php if ( ! $camping_adventures ) : ?>
+
+						<p>No Camping Adventures were found.</p>
+
+				<?php elseif ( ! $selected_adventure ) : ?>
+
+						<p>Select a Camping Adventure to manage its equipment details.</p>
+
+				<?php else : ?>
+
+						<?php
+						// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display save confirmation only.
+						if ( isset( $_GET['updated'] ) && '1' === $_GET['updated'] ) :
+							?>
+								<div class="notice notice-success is-dismissible">
+										<p>Camping equipment details saved.</p>
+								</div>
+						<?php endif; ?>
+
+						<hr>
+
+						<h2>
+								<?php echo esc_html( get_the_title( $selected_id ) ); ?>
+						</h2>
+
+						<p>
+								Add as many equipment entries as required.
+								Each entry has a heading and description.
+								You can change their display order at any time.
+						</p>
+
+						<form
+								method="post"
+								action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
+						>
+								<input type="hidden" name="action" value="noiesmo_save_camping_equipment">
+								<input type="hidden" name="adventure_id" value="<?php echo esc_attr( $selected_id ); ?>">
+
+								<?php wp_nonce_field( 'noiesmo_save_camping_equipment', 'noiesmo_camping_equipment_nonce' ); ?>
+
+								<div id="noiesmo-camping-equipment-rows">
+
+										<?php foreach ( $items as $index => $item ) : ?>
+
+												<?php
+												if ( ! is_array( $item ) ) {
+														continue;
+												}
+
+												$label       = isset( $item['label'] ) ? $item['label'] : '';
+												$description = isset( $item['description'] ) ? $item['description'] : '';
+												?>
+
+												<div class="noiesmo-equipment-row" style="border:1px solid #ccd0d4;padding:15px;margin:15px 0;background:#fff;">
+
+														<p>
+																<label>
+																		<strong>Heading (DT)</strong><br>
+																		<input
+																				type="text"
+																				class="large-text"
+																				name="items[<?php echo esc_attr( $index ); ?>][label]"
+																				value="<?php echo esc_attr( $label ); ?>"
+																				placeholder="e.g. New motorcycle"
+																		>
+																</label>
+														</p>
+
+														<p>
+																<label>
+																		<strong>Description (DD)</strong><br>
+																		<textarea
+																				class="large-text"
+																				rows="3"
+																				name="items[<?php echo esc_attr( $index ); ?>][description]"
+																				placeholder="e.g. Comfort, handling and luggage arrangements"
+																		><?php echo esc_textarea( $description ); ?></textarea>
+																</label>
+														</p>
+
+														<p>
+																<button type="button" class="button noiesmo-equipment-up">Move Up</button>
+																<button type="button" class="button noiesmo-equipment-down">Move Down</button>
+																<button type="button" class="button button-link-delete noiesmo-equipment-remove">Remove</button>
+														</p>
+
+												</div>
+
+										<?php endforeach; ?>
+
+								</div>
+
+								<p>
+										<button type="button" class="button" id="noiesmo-add-equipment">
+												Add Equipment Entry
+										</button>
+								</p>
+
+								<template id="noiesmo-equipment-template">
+										<div class="noiesmo-equipment-row" style="border:1px solid #ccd0d4;padding:15px;margin:15px 0;background:#fff;">
+
+												<p>
+														<label>
+																<strong>Heading (DT)</strong><br>
+																<input
+																		type="text"
+																		class="large-text"
+																		name="items[__INDEX__][label]"
+																		placeholder="e.g. New motorcycle"
+																>
+														</label>
+												</p>
+
+												<p>
+														<label>
+																<strong>Description (DD)</strong><br>
+																<textarea
+																		class="large-text"
+																		rows="3"
+																		name="items[__INDEX__][description]"
+																		placeholder="e.g. Comfort, handling and luggage arrangements"
+																></textarea>
+														</label>
+												</p>
+
+												<p>
+														<button type="button" class="button noiesmo-equipment-up">Move Up</button>
+														<button type="button" class="button noiesmo-equipment-down">Move Down</button>
+														<button type="button" class="button button-link-delete noiesmo-equipment-remove">Remove</button>
+												</p>
+
+										</div>
+								</template>
+
+								<?php submit_button( 'Save Camping Equipment' ); ?>
+
+						</form>
+
+						<script>
+						document.addEventListener('DOMContentLoaded', function () {
+
+								const container = document.getElementById('noiesmo-camping-equipment-rows');
+								const template = document.getElementById('noiesmo-equipment-template');
+								const addButton = document.getElementById('noiesmo-add-equipment');
+
+								if (!container || !template || !addButton) {
+										return;
+								}
+
+								let nextIndex = 0;
+
+								container.querySelectorAll('.noiesmo-equipment-row [name]').forEach(function (field) {
+										const match = field.name.match(/^items\[(\d+)\]/);
+
+										if (match) {
+												nextIndex = Math.max(nextIndex, Number(match[1]) + 1);
+										}
+								});
+
+								addButton.addEventListener('click', function () {
+
+										const html = template.innerHTML.replace(/__INDEX__/g, nextIndex);
+										container.insertAdjacentHTML('beforeend', html);
+
+										nextIndex++;
+								});
+
+								container.addEventListener('click', function (event) {
+
+										const row = event.target.closest('.noiesmo-equipment-row');
+
+										if (!row) {
+												return;
+										}
+
+										if (event.target.closest('.noiesmo-equipment-remove')) {
+												row.remove();
+												return;
+										}
+
+										if (event.target.closest('.noiesmo-equipment-up')) {
+
+												const previous = row.previousElementSibling;
+
+												if (previous) {
+														container.insertBefore(row, previous);
+												}
+
+												return;
+										}
+
+										if (event.target.closest('.noiesmo-equipment-down')) {
+
+												const next = row.nextElementSibling;
+
+												if (next) {
+														container.insertBefore(next, row);
+												}
+										}
+								});
+						});
+						</script>
+
+				<?php endif; ?>
+		</div>
+		<?php
+}
+
+/**
+ * Save Camping Equipment entries for an Adventure.
+ */
+function noiesmo_adventure_manager_save_camping_equipment() {
+
+	if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_die( esc_html__( 'You are not allowed to manage camping equipment.', 'noiesmo-adventure-manager' ) );
+	}
+
+		check_admin_referer(
+			'noiesmo_save_camping_equipment',
+			'noiesmo_camping_equipment_nonce'
+		);
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitised with absint after unslashing.
+		$adventure_id = isset( $_POST['adventure_id'] )
+				? absint( wp_unslash( $_POST['adventure_id'] ) )
+				: 0;
+
+	if (
+				! $adventure_id ||
+				'lap_adventure' !== get_post_type( $adventure_id ) ||
+				! noiesmo_is_camping_adventure( $adventure_id ) ||
+				! current_user_can( 'edit_post', $adventure_id )
+		) {
+			wp_die( esc_html__( 'The selected Camping Adventure is invalid or you cannot edit it.', 'noiesmo-adventure-manager' ) );
+	}
+
+		$submitted_items = isset( $_POST['items'] ) && is_array( $_POST['items'] )
+			? map_deep( wp_unslash( $_POST['items'] ), 'sanitize_textarea_field' )
+			: array();
+
+		$items = array();
+
+	foreach ( $submitted_items as $item ) {
+
+		if ( ! is_array( $item ) ) {
+				continue;
+		}
+
+			$label = isset( $item['label'] ) && is_scalar( $item['label'] )
+					? sanitize_text_field( (string) $item['label'] )
+					: '';
+
+			$description = isset( $item['description'] ) && is_scalar( $item['description'] )
+					? sanitize_textarea_field( (string) $item['description'] )
+					: '';
+
+		if ( '' === $label && '' === $description ) {
+				continue;
+		}
+
+			$items[] = array(
+				'label'       => $label,
+				'description' => $description,
+			);
+	}
+
+	if ( $items ) {
+			update_post_meta(
+				$adventure_id,
+				'_noiesmo_camping_equipment_items',
+				$items
+			);
+	} else {
+			delete_post_meta(
+				$adventure_id,
+				'_noiesmo_camping_equipment_items'
+			);
+	}
+
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'page'         => 'aussie-lap-camping-equipment',
+					'adventure_id' => $adventure_id,
+					'updated'      => 1,
+					'_wpnonce'     => wp_create_nonce( 'noiesmo_load_camping_equipment' ),
+				),
+				admin_url( 'admin.php' )
+			)
+		);
+
+		exit;
+}
+add_action(
+	'admin_post_noiesmo_save_camping_equipment',
+	'noiesmo_adventure_manager_save_camping_equipment'
+);
