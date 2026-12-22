@@ -43,6 +43,29 @@ add_action(
 			true
 		);
 
+		wp_register_style(
+			'aussie-lap-maptiler-sdk',
+			'https://cdn.maptiler.com/maptiler-sdk-js/v4.2.1/maptiler-sdk.css',
+			array(),
+			'4.2.1'
+		);
+
+		wp_register_script(
+			'aussie-lap-maptiler-sdk',
+			'https://cdn.maptiler.com/maptiler-sdk-js/v4.2.1/maptiler-sdk.umd.min.js',
+			array(),
+			'4.2.1',
+			true
+		);
+
+		wp_register_script(
+			'aussie-lap-leaflet-maptiler',
+			'https://cdn.maptiler.com/leaflet-maptilersdk/v4.1.0/leaflet-maptilersdk.umd.min.js',
+			array( 'aussie-lap-leaflet', 'aussie-lap-maptiler-sdk' ),
+			'4.1.0',
+			true
+		);
+
 		wp_register_script(
 			'aussie-lap-markercluster',
 			plugin_dir_url( __FILE__ ) . 'assets/vendor/leaflet.markercluster/leaflet.markercluster.js',
@@ -308,7 +331,7 @@ add_action(
 					'posts_per_page' => -1,
 					'orderby'        => 'title',
 					'order'          => 'ASC',
-				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Required metadata filtering for the relevant records.
+					// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Required metadata filtering for the relevant records.
 					'meta_query'     => array(
 						'relation' => 'AND',
 						array(
@@ -340,8 +363,8 @@ add_action(
 			}
 
 			$pois[] = array(
-			    'id'          => (int) $poi->ID,
-			    'title'       => noiesmo_adventure_manager_decode_map_text( $poi->post_title ),
+				'id'          => (int) $poi->ID,
+				'title'       => noiesmo_adventure_manager_decode_map_text( $poi->post_title ),
 				'category'    => noiesmo_adventure_manager_decode_map_text( get_post_meta( $poi->ID, '_lap_poi_category', true ) ),
 				'address'     => noiesmo_adventure_manager_decode_map_text( get_post_meta( $poi->ID, '_lap_poi_address', true ) ),
 				'google_link' => get_post_meta( $poi->ID, '_lap_poi_google_link', true ),
@@ -544,6 +567,10 @@ add_action(
 
 		wp_enqueue_script( 'aussie-lap-leaflet' );
 
+		// Load MapTiler after Leaflet.
+		wp_enqueue_style( 'aussie-lap-maptiler-sdk' );
+		wp_enqueue_script( 'aussie-lap-leaflet-maptiler' );
+
 		// Load GPX support after Leaflet when enabled.
 		if ( $gpx_enabled ) {
 			wp_enqueue_script( 'aussie-lap-gpx' );
@@ -562,6 +589,7 @@ add_action(
 				'pacificCentered' => ( stripos( get_the_title( $adventure_id ), 'Pacific' ) !== false ),
 				'gpxEnabled'      => $gpx_enabled,
 				'gpxTracks'       => $gpx_enabled ? $gpx_tracks : array(),
+				'maptilerApiKey'  => defined( 'NOIESMO_MAPTILER_API_KEY' ) ? NOIESMO_MAPTILER_API_KEY : '',
 			)
 		);
 
@@ -592,14 +620,30 @@ add_action(
             scrollWheelZoom: false
         });
 
-        L.tileLayer(
-            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            {
-                maxZoom: 19,
-                attribution:
-                    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            }
-        ).addTo(map);
+        const maptilerApiKey = AussieLapRouteData.maptilerApiKey || '';
+
+        if (
+		    maptilerApiKey &&
+		    L.maptiler &&
+		    L.maptiler.maptilerLayer &&
+		    L.maptiler.MapStyle &&
+		    L.maptiler.Language
+		) {
+		L.maptiler.maptilerLayer({
+		    apiKey: maptilerApiKey,
+		    style: L.maptiler.MapStyle.STREETS,
+		    language: L.maptiler.Language.ENGLISH
+		}).addTo(map);
+        } else {
+            L.tileLayer(
+                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                {
+                    maxZoom: 19,
+                    attribution:
+                        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                }
+            ).addTo(map);
+        }
 
         // For the Pacific Cruise, unwrap longitudes so the route
         // follows the Pacific across the International Date Line.
